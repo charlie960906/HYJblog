@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>精選商品列表與最新消息（讀取 Google 試算表）</title>
+  <title>精選商品資訊平台與相關新聞</title>
 
   <!-- DaisyUI + Tailwind (CDN 版) -->
   <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.10/dist/full.min.css" rel="stylesheet" />
@@ -26,6 +26,16 @@
     }
     .card:hover .card-img-container img {
       transform: scale(1.06);
+    }
+    .news-img-container {
+      height: 190px;
+      overflow: hidden;
+      background-color: #f8fafc;
+    }
+    .news-img-container img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
     }
   </style>
 </head>
@@ -54,28 +64,6 @@
 
   <!-- 主要內容區 -->
   <main class="max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 flex-1 space-y-8">
-
-    <!-- 最上面一條：只有「最新訊息」和「查看訊息」，中間空白 -->
-    <section class="card bg-base-100 shadow-sm border border-emerald-100 hover:border-emerald-300 transition-all">
-      <div class="p-3.5 sm:p-4 flex items-center justify-between">
-        <!-- 左側：最新訊息 -->
-        <div class="flex items-center gap-2.5">
-          <span class="p-1.5 bg-emerald-600 text-white rounded-lg text-sm shadow-xs">📢</span>
-          <span class="font-bold text-slate-800 text-base sm:text-lg tracking-tight">最新訊息</span>
-        </div>
-
-        <!-- 中間空白 -->
-        <div class="flex-1"></div>
-
-        <!-- 右側：查看訊息 -->
-        <div>
-          <a href="detail.html?type=news" class="btn btn-sm btn-primary font-semibold gap-1.5 shadow-xs">
-            <span>查看訊息</span>
-            <span>→</span>
-          </a>
-        </div>
-      </div>
-    </section>
 
     <!-- 商品列表標題與搜尋篩選 -->
     <section class="space-y-4">
@@ -122,6 +110,25 @@
       <div id="productList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
     </section>
 
+    <section class="space-y-4" aria-labelledby="relatedNewsTitle">
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p class="text-xs font-bold tracking-widest text-emerald-700">RELATED NEWS</p>
+          <h2 id="relatedNewsTitle" class="text-2xl font-bold text-slate-800">相關新聞</h2>
+        </div>
+        <p id="relatedNewsStatus" class="text-xs text-slate-500" role="status" aria-live="polite">正在載入新文易數新聞…</p>
+      </div>
+      <div id="relatedNewsCards" class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"></div>
+      <div class="flex justify-center">
+        <button id="loadMoreNewsBtn" class="btn btn-outline btn-primary hidden" type="button">
+          更多新聞
+        </button>
+      </div>
+      <p class="text-right text-xs text-slate-500">
+        新聞資料來源：<a href="https://tag.observe.tw/api/" target="_blank" rel="noopener noreferrer" class="link link-hover">新文易數 tag.observe.tw</a>
+      </p>
+    </section>
+
   </main>
 
 
@@ -140,6 +147,9 @@
     var SHEET_ID = "1gv0E0WL66GmsT4_fVmE7TnIKGb3MK2_70_3YkAr2qKo";
     var SHEET_NAME_PRODUCTS = "工作表1";
     var SHEET_NAME_NEWS = "最新消息";
+    var NEWS_API_URL = "https://tag.observe.tw/api/v1/articles?hours=72&limit=9";
+    var nextNewsCursor = null;
+    var isLoadingMoreNews = false;
 
     // 使用者提供之最新 12 筆圖片對應表 (商品)
     var LATEST_IMAGES = {
@@ -205,6 +215,7 @@
     }
 
     function init() {
+      document.getElementById("loadMoreNewsBtn").addEventListener("click", loadMoreRelatedNews);
       fetchAllData();
     }
 
@@ -218,13 +229,14 @@
         if (refreshIcon) refreshIcon.classList.add("animate-spin");
       }
       fetchProductData();
+      fetchRelatedNews();
       setTimeout(function() {
         if (refreshBtn) {
           refreshBtn.disabled = false;
           if (refreshText) refreshText.innerText = "重新整理";
           if (refreshIcon) refreshIcon.classList.remove("animate-spin");
         }
-        showToast("✅ 已成功重新整理最新商品！");
+        showToast("✅ 已重新整理商品與相關新聞！");
       }, 700);
     }
 
@@ -240,7 +252,7 @@
     function fetchNewsData() {
       var baseUrl =
         'https://docs.google.com/spreadsheets/d/' +
-        SHEET_ID +
+        SHEET_ID_NEWS +
         '/gviz/tq?sheet=' +
         encodeURIComponent(SHEET_NAME_NEWS);
 
@@ -381,11 +393,165 @@
       if (dateEl) dateEl.innerText = latest.date || "";
       if (titleEl) titleEl.innerText = latest.title || "";
       if (descEl) descEl.innerText = latest.content ? "- " + latest.content : "";
+
     }
 
     // 跳轉至最新消息專屬新頁面 (展示 12 則公告)
     function goToNewsPage() {
       window.location.href = "detail.html?type=news";
+    }
+
+    function safeHttpUrl(value) {
+      try {
+        var url = new URL(value);
+        return url.protocol === "https:" || url.protocol === "http:" ? url.href : "";
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function formatNewsDate(value) {
+      if (!value) return "日期未提供";
+      var date = new Date(value);
+      if (isNaN(date.getTime())) return "日期未提供";
+      return new Intl.DateTimeFormat("zh-TW", {
+        dateStyle: "medium",
+        timeZone: "Asia/Taipei"
+      }).format(date);
+    }
+
+    function renderRelatedNews(articles, append) {
+      var container = document.getElementById("relatedNewsCards");
+      if (!append) container.innerHTML = "";
+
+      articles.forEach(function(article) {
+        var card = document.createElement("article");
+        card.className = "card overflow-hidden border border-base-300 bg-base-100 shadow-sm transition hover:shadow-lg";
+
+        var figure = document.createElement("figure");
+        figure.className = "news-img-container";
+        var image = document.createElement("img");
+        image.src = safeHttpUrl(article.image) ||
+          "https://picsum.photos/seed/observe-" + encodeURIComponent(article.id) + "/800/450";
+        image.alt = "";
+        image.loading = "lazy";
+        image.onerror = function() {
+          image.onerror = null;
+          image.src = "https://picsum.photos/seed/news-fallback/800/450";
+        };
+        figure.appendChild(image);
+
+        var body = document.createElement("div");
+        body.className = "card-body gap-3 p-5";
+        var meta = document.createElement("div");
+        meta.className = "flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500";
+        var source = document.createElement("span");
+        source.className = "badge badge-outline";
+        source.innerText = article.mediaTitle || "新聞媒體";
+        var date = document.createElement("time");
+        date.dateTime = article.publishedAt || "";
+        date.innerText = formatNewsDate(article.publishedAt);
+        meta.appendChild(source);
+        meta.appendChild(date);
+
+        var title = document.createElement("h3");
+        title.className = "card-title line-clamp-3 text-base leading-7 text-slate-900";
+        title.innerText = article.title || "未提供標題";
+        body.appendChild(meta);
+        body.appendChild(title);
+
+        var articleUrl = safeHttpUrl(article.url);
+        if (articleUrl) {
+          var actions = document.createElement("div");
+          actions.className = "card-actions mt-auto justify-end border-t border-base-200 pt-3";
+          var link = document.createElement("a");
+          link.href = articleUrl;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.className = "link link-hover text-sm font-semibold text-primary";
+          link.innerText = "閱讀原文 ↗";
+          actions.appendChild(link);
+          body.appendChild(actions);
+        }
+
+        card.appendChild(figure);
+        card.appendChild(body);
+        container.appendChild(card);
+      });
+    }
+
+    function fetchRelatedNews() {
+      var status = document.getElementById("relatedNewsStatus");
+      var loadMoreButton = document.getElementById("loadMoreNewsBtn");
+      nextNewsCursor = null;
+      loadMoreButton.classList.add("hidden");
+      status.innerText = "正在載入新文易數新聞…";
+      fetch(NEWS_API_URL)
+        .then(function(response) {
+          if (!response.ok) throw new Error("新聞 API 回應錯誤（HTTP " + response.status + "）");
+          return response.json();
+        })
+        .then(function(data) {
+          if (!Array.isArray(data.articles) || !data.articles.length) {
+            throw new Error("目前沒有可顯示的新聞");
+          }
+          renderRelatedNews(data.articles);
+          nextNewsCursor = data.nextCursor || null;
+          loadMoreButton.classList.toggle("hidden", !nextNewsCursor);
+          status.innerText = "近 72 小時新聞，共 " + data.articles.length + " 則";
+          status.className = "text-xs text-success";
+        })
+        .catch(function(error) {
+          var container = document.getElementById("relatedNewsCards");
+          container.innerHTML = "";
+          var message = document.createElement("p");
+          message.className = "col-span-full alert alert-warning text-sm";
+          message.innerText = error.message + "，請稍後按「重新整理」再試。";
+          container.appendChild(message);
+          status.innerText = "新聞暫時無法載入";
+          status.className = "text-xs text-warning";
+        });
+    }
+
+    function loadMoreRelatedNews() {
+      if (!nextNewsCursor || isLoadingMoreNews) return;
+
+      var status = document.getElementById("relatedNewsStatus");
+      var loadMoreButton = document.getElementById("loadMoreNewsBtn");
+      var buttonLabel = loadMoreButton.innerText;
+      isLoadingMoreNews = true;
+      loadMoreButton.disabled = true;
+      loadMoreButton.innerText = "載入中…";
+      status.innerText = "正在載入下一批新聞…";
+
+      fetch(NEWS_API_URL + "&cursor=" + encodeURIComponent(nextNewsCursor))
+        .then(function(response) {
+          if (!response.ok) throw new Error("新聞 API 回應錯誤（HTTP " + response.status + "）");
+          return response.json();
+        })
+        .then(function(data) {
+          if (!Array.isArray(data.articles)) {
+            throw new Error("新聞 API 回傳資料格式錯誤");
+          }
+          if (data.articles.length) renderRelatedNews(data.articles, true);
+
+          nextNewsCursor = data.nextCursor || null;
+          loadMoreButton.classList.toggle("hidden", !nextNewsCursor);
+          var loadedCount = document.querySelectorAll("#relatedNewsCards article").length;
+          status.innerText = nextNewsCursor
+            ? "已載入 " + loadedCount + " 則新聞"
+            : "已載入全部 " + loadedCount + " 則新聞";
+          status.className = "text-xs text-success";
+        })
+        .catch(function(error) {
+          status.innerText = "載入更多新聞失敗：" + error.message;
+          status.className = "text-xs text-warning";
+        })
+        .finally(function() {
+          isLoadingMoreNews = false;
+          loadMoreButton.disabled = false;
+          loadMoreButton.innerText = buttonLabel;
+        });
     }
 
     // ========== 商品列表區塊（Cards 形式，串聯 Google 試算表） ==========
