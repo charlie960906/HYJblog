@@ -1,0 +1,1397 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>城市店鋪指南 — 店家列表與 Mapbox 地圖目錄</title>
+    <meta
+      name="description"
+      content="串接公開 Google Sheet 店家資料，支援即時切換卡片列表模式與 Mapbox GL JS GeoJSON 互動地圖模式的商業店家目錄網站。"
+    />
+    <meta property="og:title" content="城市店鋪指南 — 店家列表與 Mapbox 地圖目錄" />
+    <meta
+      property="og:description"
+      content="串接公開 Google Sheet 店家資料，支援即時切換卡片列表模式與 Mapbox GL JS GeoJSON 互動地圖模式的商業店家目錄網站。"
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://api.mapbox.com/mapbox-gl-js/v3.8.0/mapbox-gl.css"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              display: ['Plus Jakarta Sans', 'Noto Sans TC', 'system-ui', '-apple-system', 'sans-serif'],
+              sans: ['DM Sans', 'Noto Sans TC', 'system-ui', '-apple-system', 'sans-serif'],
+              mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      :root {
+        --font-display: 'Plus Jakarta Sans', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+        --font-sans: 'DM Sans', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+        --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      html {
+        font-family: var(--font-sans);
+        scroll-behavior: smooth;
+      }
+
+      h1, h2, h3, .font-display {
+        font-family: var(--font-display);
+      }
+
+      .font-mono {
+        font-family: var(--font-mono);
+      }
+
+      .mapboxgl-popup-content {
+        padding: 0 !important;
+        border-radius: 12px !important;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.16), 0 4px 12px -4px rgba(15, 23, 42, 0.08) !important;
+        overflow: hidden;
+        font-family: var(--font-sans);
+        background: #ffffff !important;
+      }
+
+      .mapboxgl-popup-close-button {
+        width: 28px;
+        height: 28px;
+        margin: 8px;
+        border-radius: 9999px;
+        background: rgba(255, 255, 255, 0.92) !important;
+        color: #0f172a !important;
+        font-size: 16px;
+        line-height: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid rgba(15, 23, 42, 0.08) !important;
+        z-index: 10;
+        transition: background-color 150ms ease;
+      }
+
+      .mapboxgl-popup-close-button:hover {
+        background: #ffffff !important;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+    </style>
+  </head>
+  <body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased selection:bg-blue-700 selection:text-white">
+    <!-- 3-Zone Top Bar -->
+    <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
+      <div class="mx-auto flex max-w-7xl items-center justify-between gap-8 px-4 py-3.5 sm:px-6 lg:px-8">
+        <a
+          href="index.html"
+          class="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700"
+        >
+          城市店鋪指南
+        </a>
+
+        <nav
+          aria-label="主導覽"
+          class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600"
+        >
+          <a
+            href="#directory-workspace"
+            id="nav-list-link"
+            class="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+          >
+            全部店家
+          </a>
+          <a
+            href="#directory-workspace"
+            id="nav-map-link"
+            class="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+          >
+            地圖探索
+          </a>
+        </nav>
+
+        <div class="flex items-center shrink-0">
+          <button
+            type="button"
+            id="header-resync-btn"
+            class="min-h-[40px] rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            重新同步
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <!-- Intro Header -->
+      <section class="border-b border-slate-200 bg-white">
+        <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
+          <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div class="max-w-2xl">
+              <p class="text-xs font-medium text-blue-700">商業空間與生活據點名錄</p>
+              <h1 class="mt-2 font-display text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl [text-wrap:balance]">
+                探索城市裡的精選店家與空間位置
+              </h1>
+              <p class="mt-3 text-base leading-relaxed text-slate-600">
+                單次讀取 Google Sheet 店鋪名錄，共用同一份結構化資料與 GeoJSON 座標，自由切換圖文卡片列表與 Mapbox 互動地圖探索。
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-6 text-sm text-slate-600 lg:pb-1">
+              <div>
+                <span class="block text-xs text-slate-500">資料來源</span>
+                <span id="stat-data-origin" class="mt-0.5 block font-medium text-slate-900">
+                  讀取中...
+                </span>
+              </div>
+              <div class="h-8 w-px bg-slate-200" aria-hidden="true"></div>
+              <div>
+                <span class="block text-xs text-slate-500">已收錄店家</span>
+                <span id="stat-store-count" class="mt-0.5 block font-mono font-semibold tabular-nums text-slate-900">
+                  0 間
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Workspace -->
+      <section id="directory-workspace" class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <!-- Toolbar -->
+        <div class="mb-6 flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex flex-1 flex-wrap items-center gap-3">
+            <div class="relative min-w-[220px] flex-1 sm:max-w-sm">
+              <svg
+                class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.3-4.3"></path>
+              </svg>
+              <input
+                type="search"
+                id="search-input"
+                placeholder="搜尋店名、編號或地址..."
+                aria-label="搜尋店家"
+                class="min-h-[40px] w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pr-9 pl-9 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-blue-700 focus:bg-white focus:outline-none"
+              />
+              <button
+                type="button"
+                id="clear-search-btn"
+                aria-label="清除搜尋"
+                class="hidden absolute top-1/2 right-2.5 h-6 w-6 -translate-y-1/2 items-center justify-center rounded text-slate-400 hover:bg-slate-200 hover:text-slate-700 cursor-pointer"
+              >
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M18 6 6 18M6 6l12 12"></path>
+                </svg>
+              </button>
+            </div>
+
+            <span id="filtered-count-label" class="text-xs text-slate-500 tabular-nums whitespace-nowrap">
+              顯示 0 / 0 間店家
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 sm:justify-end">
+            <button
+              type="button"
+              id="refresh-sheet-btn"
+              class="hidden items-center gap-1.5 min-h-[40px] rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <svg
+                id="refresh-icon"
+                class="h-3.5 w-3.5 text-slate-500"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+                <path d="M21 3v5h-5"></path>
+                <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+                <path d="M8 16H3v5"></path>
+              </svg>
+              <span>重新同步</span>
+            </button>
+
+            <!-- View Switcher (Zero re-fetch) -->
+            <div
+              role="tablist"
+              aria-label="檢視模式切換"
+              class="inline-flex items-center rounded-lg bg-slate-100 p-1"
+            >
+              <button
+                type="button"
+                role="tab"
+                id="tab-list-btn"
+                aria-selected="true"
+                class="inline-flex min-h-[34px] items-center gap-1.5 rounded-md bg-white px-3.5 py-1.5 text-xs font-medium text-slate-900 shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <rect width="7" height="7" x="3" y="3" rx="1"></rect>
+                  <rect width="7" height="7" x="14" y="3" rx="1"></rect>
+                  <rect width="7" height="7" x="14" y="14" rx="1"></rect>
+                  <rect width="7" height="7" x="3" y="14" rx="1"></rect>
+                </svg>
+                <span>列表模式</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-map-btn"
+                aria-selected="false"
+                class="inline-flex min-h-[34px] items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
+                  <line x1="9" x2="9" y1="3" y2="18"></line>
+                  <line x1="15" x2="15" y1="6" y2="21"></line>
+                </svg>
+                <span>地圖模式</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Error Banner -->
+        <div
+          id="error-banner"
+          role="alert"
+          class="hidden mb-6 flex-col justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 sm:flex-row sm:items-center"
+        >
+          <div class="flex items-start gap-2.5">
+            <svg class="mt-0.5 h-4 w-4 shrink-0 text-red-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" x2="12" y1="8" y2="12"></line>
+              <line x1="12" x2="12.01" y1="16" y2="16"></line>
+            </svg>
+            <div>
+              <p class="font-medium">無法讀取 Google Sheet 資料</p>
+              <p id="error-banner-message" class="mt-0.5 text-xs text-red-700"></p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              id="error-resync-btn"
+              class="min-h-[36px] rounded-lg bg-red-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-800 whitespace-nowrap cursor-pointer"
+            >
+              重新讀取
+            </button>
+          </div>
+        </div>
+
+        <!-- Header-Only Sheet Notice -->
+        <div
+          id="empty-sheet-banner"
+          class="hidden mb-6 flex-col justify-between gap-4 rounded-xl border border-blue-200 bg-blue-50/70 p-5 text-sm text-slate-800 lg:flex-row lg:items-center"
+        >
+          <div class="flex items-start gap-3">
+            <svg class="mt-0.5 h-5 w-5 shrink-0 text-blue-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path>
+              <path d="M14 2v4a2 2 0 0 0 2 2h4"></path>
+              <path d="M8 13h2"></path>
+              <path d="M14 13h2"></path>
+              <path d="M8 17h2"></path>
+              <path d="M14 17h2"></path>
+            </svg>
+            <div>
+              <p class="font-semibold text-slate-900">已連線至 Google Sheet（目前尚無店家資料列）</p>
+              <p class="mt-1 text-xs leading-relaxed text-slate-600">
+                試算表目前僅有標題列，請於第 2 列起填入店家資料與座標，完成後點擊「重新同步」即可顯示於列表與地圖中。
+              </p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <a
+              id="open-sheet-external-link"
+              href="https://docs.google.com/spreadsheets/d/1qxdnNbvvwxvXXFbQkqQdYOSVz7wU6OT0paWldyXRyY8/edit?usp=sharing"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 transition-colors hover:bg-slate-50 whitespace-nowrap"
+            >
+              <span>開啟試算表編輯</span>
+              <svg class="h-3.5 w-3.5 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M15 3h6v6"></path>
+                <path d="M10 14 21 3"></path>
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+              </svg>
+            </a>
+            <button
+              type="button"
+              id="empty-resync-btn"
+              class="min-h-[38px] rounded-lg bg-blue-700 px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-blue-800 whitespace-nowrap cursor-pointer"
+            >
+              重新同步
+            </button>
+          </div>
+        </div>
+
+        <!-- List View Container -->
+        <div id="list-view-panel">
+          <div id="store-cards-grid" class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"></div>
+          <div
+            id="empty-search-state"
+            class="hidden flex-col items-center justify-center rounded-xl border border-slate-200 bg-white px-6 py-16 text-center"
+          >
+            <svg class="mb-3 h-9 w-9 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="m13.5 8.5-5 5"></path>
+              <path d="m8.5 8.5 5 5"></path>
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+            </svg>
+            <h3 class="font-display text-lg font-semibold text-slate-900">找不到符合條件的店家</h3>
+            <p id="empty-search-desc" class="mt-1.5 max-w-md text-sm text-slate-500"></p>
+            <button
+              type="button"
+              id="reset-search-btn"
+              class="mt-5 min-h-[40px] rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 cursor-pointer"
+            >
+              清除搜尋條件
+            </button>
+          </div>
+        </div>
+
+        <!-- Map View Container -->
+        <div id="map-view-panel" class="hidden">
+          <div id="map-error-box" class="hidden min-h-[480px] flex-col items-center justify-center rounded-xl border border-slate-200 bg-white px-6 py-16 text-center">
+            <h3 class="font-display text-lg font-semibold text-slate-900">地圖無法載入</h3>
+            <p id="map-error-text" class="mt-1.5 max-w-md text-sm text-slate-500"></p>
+          </div>
+
+          <div id="map-frame" class="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+            <div class="pointer-events-none absolute top-3 left-3 z-10 flex flex-wrap items-center gap-2">
+              <div class="pointer-events-auto rounded-lg border border-slate-200/90 bg-white/95 px-3 py-2 text-xs text-slate-700 shadow-sm backdrop-blur-sm">
+                <span id="map-marker-count" class="font-medium text-slate-900 tabular-nums">共 0 間店家標記</span>
+                <span class="mx-1.5 text-slate-300" aria-hidden="true">·</span>
+                <span class="text-slate-500">點擊標記查看資訊</span>
+              </div>
+
+              <button
+                type="button"
+                id="fit-all-markers-btn"
+                class="pointer-events-auto inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-200/90 bg-white/95 px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm backdrop-blur-sm transition-colors hover:bg-white hover:text-slate-900 whitespace-nowrap cursor-pointer"
+              >
+                <svg class="h-3.5 w-3.5 text-blue-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <line x1="2" x2="5" y1="12" y2="12"></line>
+                  <line x1="19" x2="22" y1="12" y2="12"></line>
+                  <line x1="12" x2="12" y1="2" y2="5"></line>
+                  <line x1="12" x2="12" y1="19" y2="22"></line>
+                  <circle cx="12" cy="12" r="7"></circle>
+                </svg>
+                <span>顯示全部店家</span>
+              </button>
+            </div>
+
+            <div id="mapbox-canvas" class="h-[520px] w-full sm:h-[600px] lg:h-[640px]" aria-label="店家位置互動地圖"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-t border-slate-200 bg-slate-50">
+      <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-6 text-xs text-slate-500 sm:flex-row sm:px-6 lg:px-8">
+        <p>城市店鋪指南 · Google Sheet × Mapbox GL JS GeoJSON 店家瀏覽網站</p>
+      </div>
+    </footer>
+
+    <script src="https://api.mapbox.com/mapbox-gl-js/v3.8.0/mapbox-gl.js"></script>
+    <script>
+      (() => {
+        'use strict';
+        // Locked data source: strictly uses the user's provided Google Sheet
+        const SHEET_URL =
+          'https://docs.google.com/spreadsheets/d/1qxdnNbvvwxvXXFbQkqQdYOSVz7wU6OT0paWldyXRyY8/edit?usp=sharing';
+        const CACHE_STORES_KEY = 'city_store_directory_cached_stores';
+        const MAPBOX_TOKEN =
+          'pk.eyJ1IjoiY2hhcmxpZTk2MDkwNiIsImEiOiJjbXd4NHBtZG0wOGQ5MnpwdmNncHIwa2QyIn0.ifA_ianIqcg4TCW6Ym3MzA';
+
+      const COLUMN_ALIASES = {
+        id: ['id', 'storeid', 'store_id', 'code', 'no', '店家編號', '編號', '店家id', '商店編號', '代碼'],
+        name: ['name', 'storename', 'store_name', 'title', 'store', '店家名稱', '店名', '名稱', '商店名稱'],
+        description: ['description', 'desc', 'intro', 'summary', 'about', '店家介紹', '介紹', '簡介', '說明', '店家說明'],
+        address: ['address', 'addr', 'location', '店家地址', '地址', '位置', '門市地址'],
+        imageUrl: [
+          'imageurl',
+          'image_url',
+          'image',
+          'img',
+          'imgurl',
+          'photo',
+          'photourl',
+          'photo_url',
+          'picture',
+          '店家照片網址',
+          '店家照片',
+          '照片網址',
+          '圖片網址',
+          '照片',
+          '圖片',
+        ],
+        latitude: ['latitude', 'lat', '緯度'],
+        longitude: ['longitude', 'lng', 'lon', 'long', '經度'],
+      };
+
+      // Shared application state (Single source of truth for List View & Map View)
+      const state = {
+        allStores: [],
+        filteredStores: [],
+        isEmptySheet: false,
+        loading: true,
+        error: null,
+        viewMode: 'list',
+        searchQuery: '',
+        selectedStoreId: null,
+        hasInitializedMap: false,
+      };
+
+      let mapInstance = null;
+      let activePopup = null;
+      let mapReady = false;
+
+      // DOM elements
+      const statDataOrigin = document.getElementById('stat-data-origin');
+      const statStoreCount = document.getElementById('stat-store-count');
+      const searchInput = document.getElementById('search-input');
+      const clearSearchBtn = document.getElementById('clear-search-btn');
+      const filteredCountLabel = document.getElementById('filtered-count-label');
+      const refreshSheetBtn = document.getElementById('refresh-sheet-btn');
+      const refreshIcon = document.getElementById('refresh-icon');
+      const tabListBtn = document.getElementById('tab-list-btn');
+      const tabMapBtn = document.getElementById('tab-map-btn');
+      const listViewPanel = document.getElementById('list-view-panel');
+      const mapViewPanel = document.getElementById('map-view-panel');
+      const storeCardsGrid = document.getElementById('store-cards-grid');
+      const emptySearchState = document.getElementById('empty-search-state');
+      const emptySearchDesc = document.getElementById('empty-search-desc');
+      const resetSearchBtn = document.getElementById('reset-search-btn');
+      const errorBanner = document.getElementById('error-banner');
+      const errorBannerMessage = document.getElementById('error-banner-message');
+      const emptySheetBanner = document.getElementById('empty-sheet-banner');
+      const mapMarkerCount = document.getElementById('map-marker-count');
+      const mapErrorBox = document.getElementById('map-error-box');
+      const mapErrorText = document.getElementById('map-error-text');
+      const mapFrame = document.getElementById('map-frame');
+
+      function normalizeHeader(header) {
+        return String(header || '')
+          .trim()
+          .toLowerCase()
+          .replace(/[\s\-_()（）]+/g, '');
+      }
+
+      function findColumnIndex(headers, aliases) {
+        const normalizedHeaders = headers.map(normalizeHeader);
+        for (const alias of aliases) {
+          const target = normalizeHeader(alias);
+          const idx = normalizedHeaders.indexOf(target);
+          if (idx !== -1) return idx;
+        }
+        for (const alias of aliases) {
+          const target = normalizeHeader(alias);
+          const idx = normalizedHeaders.findIndex((h) => h.includes(target));
+          if (idx !== -1) return idx;
+        }
+        return -1;
+      }
+
+      function normalizeImageUrl(rawUrl) {
+        const trimmed = String(rawUrl || '').trim();
+        if (!trimmed) return '';
+        if (trimmed.startsWith('/')) return trimmed;
+        const driveFileMatch = trimmed.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+        if (driveFileMatch) {
+          return `https://drive.google.com/uc?export=view&id=${driveFileMatch[1]}`;
+        }
+        const driveOpenMatch = trimmed.match(/drive\.google\.com\/open\?id=([a-zA-Z0-9_-]+)/);
+        if (driveOpenMatch) {
+          return `https://drive.google.com/uc?export=view&id=${driveOpenMatch[1]}`;
+        }
+        try {
+          const parsed = new URL(trimmed);
+          if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+            return parsed.toString();
+          }
+        } catch {
+          return '';
+        }
+        return '';
+      }
+
+      function resolveSheetEndpoints(input) {
+        let trimmed = String(input || '').trim();
+        if (!trimmed) {
+          throw new Error('請輸入 Google Sheet 網址或試算表 ID。');
+        }
+        if (/^docs\.google\.com\//i.test(trimmed)) {
+          trimmed = `https://${trimmed}`;
+        }
+        if (trimmed.includes('/spreadsheets/d/e/')) {
+          const pubMatch = trimmed.match(
+            /https?:\/\/docs\.google\.com\/spreadsheets\/d\/e\/([a-zA-Z0-9_-]+)/
+          );
+          if (pubMatch) {
+            const pubId = pubMatch[1];
+            let gid = null;
+            try {
+              gid = new URL(trimmed).searchParams.get('gid');
+            } catch {
+              gid = null;
+            }
+            const csvUrl = `https://docs.google.com/spreadsheets/d/e/${pubId}/pub?output=csv${
+              gid ? `&gid=${encodeURIComponent(gid)}&single=true` : ''
+            }`;
+            return { fetchUrls: [csvUrl], canonicalUrl: trimmed };
+          }
+        }
+        if (trimmed.includes('docs.google.com/spreadsheets/d/')) {
+          const idMatch = trimmed.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
+          if (!idMatch) {
+            throw new Error('無法從網址辨識試算表 ID，請確認 Google Sheet 連結格式是否正確。');
+          }
+          const sheetId = idMatch[1];
+          let gid = null;
+          try {
+            const u = new URL(trimmed);
+            gid = u.searchParams.get('gid');
+            if (!gid && u.hash) {
+              const h = u.hash.match(/gid=(\d+)/);
+              if (h) gid = h[1];
+            }
+          } catch {
+            const m = trimmed.match(/gid=(\d+)/);
+            if (m) gid = m[1];
+          }
+          const gidQuery = gid ? `&gid=${encodeURIComponent(gid)}` : '';
+          return {
+            fetchUrls: [
+              `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json${gidQuery}`,
+              `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv${gidQuery}`,
+            ],
+            canonicalUrl: trimmed,
+          };
+        }
+        if (/^https?:\/\//i.test(trimmed)) {
+          return { fetchUrls: [trimmed], canonicalUrl: trimmed };
+        }
+        if (/^[a-zA-Z0-9_-]{20,}$/.test(trimmed)) {
+          return {
+            fetchUrls: [
+              `https://docs.google.com/spreadsheets/d/${trimmed}/gviz/tq?tqx=out:json`,
+              `https://docs.google.com/spreadsheets/d/${trimmed}/export?format=csv`,
+            ],
+            canonicalUrl: `https://docs.google.com/spreadsheets/d/${trimmed}/edit`,
+          };
+        }
+        throw new Error('無效的 Google Sheet 網址或 ID 格式，請貼上完整的試算表連結或 ID。');
+      }
+
+      function parseCsvRows(csvText) {
+        const cleanText = csvText.replace(/^\uFEFF/, '');
+        const rows = [];
+        let currentRow = [];
+        let currentCell = '';
+        let inQuotes = false;
+
+        for (let i = 0; i < cleanText.length; i += 1) {
+          const ch = cleanText[i];
+          const next = cleanText[i + 1];
+          if (inQuotes) {
+            if (ch === '"' && next === '"') {
+              currentCell += '"';
+              i += 1;
+            } else if (ch === '"') {
+              inQuotes = false;
+            } else {
+              currentCell += ch;
+            }
+            continue;
+          }
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ',') {
+            currentRow.push(currentCell.trim());
+            currentCell = '';
+          } else if (ch === '\r' && next === '\n') {
+            currentRow.push(currentCell.trim());
+            if (currentRow.some((c) => c !== '')) rows.push(currentRow);
+            currentRow = [];
+            currentCell = '';
+            i += 1;
+          } else if (ch === '\n' || ch === '\r') {
+            currentRow.push(currentCell.trim());
+            if (currentRow.some((c) => c !== '')) rows.push(currentRow);
+            currentRow = [];
+            currentCell = '';
+          } else {
+            currentCell += ch;
+          }
+        }
+        if (currentCell !== '' || currentRow.length > 0) {
+          currentRow.push(currentCell.trim());
+          if (currentRow.some((c) => c !== '')) rows.push(currentRow);
+        }
+        return rows;
+      }
+
+      function parseGvizJsonToRows(rawText) {
+        const match = rawText.match(/google\.visualization\.Query\.setResponse\(([\s\S]*?)\);?\s*$/);
+        const jsonPayload = match ? match[1] : rawText;
+        const parsed = JSON.parse(jsonPayload);
+        if (parsed.status === 'error' || !parsed.table) {
+          throw new Error('Google Sheet 回傳錯誤，請確認試算表權限已設為「知道連結的任何人皆可檢視」。');
+        }
+        const cols = parsed.table.cols || [];
+        const rawRows = parsed.table.rows || [];
+        let headers = cols.map((col) => (col.label || '').trim());
+        let dataStartIndex = 0;
+
+        if (headers.every((h) => h === '') && rawRows.length > 0) {
+          headers = (rawRows[0].c || []).map((cell) => String(cell?.f ?? cell?.v ?? '').trim());
+          dataStartIndex = 1;
+        }
+
+        const rows = [headers];
+        for (let i = dataStartIndex; i < rawRows.length; i += 1) {
+          const cells = rawRows[i].c || [];
+          const values = headers.map((_, colIdx) => {
+            const cell = cells[colIdx];
+            if (!cell || (cell.v === null && cell.f == null)) return '';
+            if (typeof cell.v === 'number') return String(cell.v);
+            return String(cell.v ?? cell.f ?? '').trim();
+          });
+          if (values.some((v) => v !== '')) rows.push(values);
+        }
+        return rows;
+      }
+
+      function mapRowsToStores(rows) {
+        if (rows.length === 0) {
+          throw new Error('試算表目前為空白，請確認第一列已填寫欄位名稱。');
+        }
+        const headers = rows[0];
+        const idxMap = {
+          id: findColumnIndex(headers, COLUMN_ALIASES.id),
+          name: findColumnIndex(headers, COLUMN_ALIASES.name),
+          description: findColumnIndex(headers, COLUMN_ALIASES.description),
+          address: findColumnIndex(headers, COLUMN_ALIASES.address),
+          imageUrl: findColumnIndex(headers, COLUMN_ALIASES.imageUrl),
+          latitude: findColumnIndex(headers, COLUMN_ALIASES.latitude),
+          longitude: findColumnIndex(headers, COLUMN_ALIASES.longitude),
+        };
+
+        if (idxMap.name === -1 || idxMap.latitude === -1 || idxMap.longitude === -1) {
+          throw new Error(
+            '找不到必要欄位，請確認試算表首列包含「店名 / 店家名稱 (Store Name)」、「緯度 (Latitude)」與「經度 (Longitude)」。'
+          );
+        }
+        if (rows.length === 1) {
+          return { stores: [], isEmptySheet: true };
+        }
+
+        const stores = [];
+        for (let r = 1; r < rows.length; r += 1) {
+          const row = rows[r];
+          const name = String(row[idxMap.name] || '').trim();
+          const latRaw = String(row[idxMap.latitude] || '').trim();
+          const lngRaw = String(row[idxMap.longitude] || '').trim();
+          if (!name && !latRaw && !lngRaw) continue;
+
+          const latitude = Number.parseFloat(latRaw);
+          const longitude = Number.parseFloat(lngRaw);
+          if (
+            !name ||
+            !Number.isFinite(latitude) ||
+            !Number.isFinite(longitude) ||
+            latitude < -90 ||
+            latitude > 90 ||
+            longitude < -180 ||
+            longitude > 180
+          ) {
+            continue;
+          }
+
+          stores.push({
+            id:
+              idxMap.id !== -1 && row[idxMap.id]
+                ? String(row[idxMap.id]).trim()
+                : `S${String(stores.length + 1).padStart(3, '0')}`,
+            name,
+            description:
+              idxMap.description !== -1 && row[idxMap.description]
+                ? String(row[idxMap.description]).trim()
+                : '暫無店家介紹。',
+            address:
+              idxMap.address !== -1 && row[idxMap.address]
+                ? String(row[idxMap.address]).trim()
+                : '未提供地址',
+            imageUrl: normalizeImageUrl(idxMap.imageUrl !== -1 ? row[idxMap.imageUrl] : ''),
+            latitude,
+            longitude,
+          });
+        }
+
+        if (stores.length === 0) {
+          throw new Error('未能解析出有效店家資料，請檢查緯度（-90~90）與經度（-180~180）格式是否正確。');
+        }
+        return { stores, isEmptySheet: false };
+      }
+
+      async function fetchStoresFromGoogleSheet(sheetInput) {
+        const target = resolveSheetEndpoints(sheetInput);
+        let lastError = null;
+
+        for (const url of target.fetchUrls) {
+          try {
+            const response = await fetch(url, { method: 'GET', mode: 'cors', cache: 'no-store' });
+            if (!response.ok) throw new Error(`HTTP ${response.status}：無法讀取試算表`);
+            const text = await response.text();
+            if (text.trim().startsWith('<!DOCTYPE') || text.trim().startsWith('<html')) {
+              throw new Error('試算表尚未公開，請將共用權限設為「知道連結的任何人皆可檢視」或發布至網路。');
+            }
+
+            let rows;
+            if (url.includes('tqx=out:json') || text.includes('google.visualization.Query.setResponse')) {
+              rows = parseGvizJsonToRows(text);
+            } else if (text.trim().startsWith('{') || text.trim().startsWith('[')) {
+              const json = JSON.parse(text);
+              if (Array.isArray(json)) {
+                const keys = json.length > 0 && json[0] ? Object.keys(json[0]) : [];
+                rows = [keys, ...json.map((item) => keys.map((k) => String(item[k] ?? '').trim()))];
+              } else {
+                rows = parseGvizJsonToRows(text);
+              }
+            } else {
+              rows = parseCsvRows(text);
+            }
+
+            const mapped = mapRowsToStores(rows);
+            return {
+              stores: mapped.stores,
+              isEmptySheet: mapped.isEmptySheet,
+              canonicalUrl: target.canonicalUrl,
+            };
+          } catch (err) {
+            lastError = err instanceof Error ? err : new Error('讀取 Google Sheet 時發生未知錯誤');
+          }
+        }
+        throw lastError || new Error('無法讀取 Google Sheet 資料，請確認連結是否有效且已公開。');
+      }
+
+      /**
+       * Converts shared stores array into RFC 7946 GeoJSON FeatureCollection
+       * with [longitude, latitude] coordinate ordering.
+       */
+      function storesToGeoJson(stores) {
+        return {
+          type: 'FeatureCollection',
+          features: stores.map((store) => ({
+            type: 'Feature',
+            id: store.id,
+            geometry: {
+              type: 'Point',
+              coordinates: [store.longitude, store.latitude],
+            },
+            properties: {
+              id: store.id,
+              name: store.name,
+              description: store.description,
+              address: store.address,
+              imageUrl: store.imageUrl,
+              latitude: store.latitude,
+              longitude: store.longitude,
+            },
+          })),
+        };
+      }
+
+      function buildDetailHref(storeId) {
+        const params = new URLSearchParams();
+        params.set('id', storeId);
+        return `detail.html?${params.toString()}`;
+      }
+
+      function cacheStoresForDetailPage() {
+        try {
+          window.sessionStorage.setItem(
+            CACHE_STORES_KEY,
+            JSON.stringify({
+              stores: state.allStores,
+            })
+          );
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
+
+      function createImageWithFallback(src, alt, wrapperClass) {
+        const wrapper = document.createElement('div');
+        wrapper.className = wrapperClass;
+
+        const createFallback = () => {
+          wrapper.replaceChildren();
+          const fallback = document.createElement('div');
+          fallback.className =
+            'flex h-full w-full flex-col items-center justify-center gap-2 bg-slate-100 px-4 text-center text-slate-400';
+          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          svg.setAttribute('class', 'h-7 w-7 text-slate-400');
+          svg.setAttribute('viewBox', '0 0 24 24');
+          svg.setAttribute('fill', 'none');
+          svg.setAttribute('stroke', 'currentColor');
+          svg.setAttribute('stroke-width', '1.5');
+          const p1 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          p1.setAttribute('d', 'm2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7');
+          const p2 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          p2.setAttribute('d', 'M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8');
+          const p3 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          p3.setAttribute('d', 'M2 7h20v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Z');
+          svg.append(p1, p2, p3);
+
+          const label = document.createElement('span');
+          label.className = 'text-xs font-medium text-slate-500 line-clamp-1 max-w-[200px]';
+          label.textContent = alt;
+          fallback.append(svg, label);
+          wrapper.appendChild(fallback);
+        };
+
+        if (!src) {
+          createFallback();
+          return wrapper;
+        }
+
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = alt;
+        img.referrerPolicy = 'no-referrer';
+        img.loading = 'lazy';
+        img.className = 'h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]';
+        img.addEventListener('error', createFallback);
+        wrapper.appendChild(img);
+        return wrapper;
+      }
+
+      // Dynamically generate Store Cards into List View
+      function renderListView() {
+        storeCardsGrid.replaceChildren();
+
+        if (state.loading) {
+          emptySearchState.classList.add('hidden');
+          emptySearchState.classList.remove('flex');
+          for (let i = 0; i < 6; i += 1) {
+            const sk = document.createElement('div');
+            sk.className = 'overflow-hidden rounded-xl border border-slate-200 bg-white';
+            sk.innerHTML =
+              '<div class="aspect-[4/3] w-full animate-pulse bg-slate-100"></div><div class="space-y-3 p-5"><div class="h-3 w-24 animate-pulse rounded bg-slate-100"></div><div class="h-5 w-2/3 animate-pulse rounded bg-slate-200"></div><div class="h-3.5 w-full animate-pulse rounded bg-slate-100"></div></div>';
+            storeCardsGrid.appendChild(sk);
+          }
+          return;
+        }
+
+        if (state.isEmptySheet) {
+          emptySearchState.classList.add('hidden');
+          emptySearchState.classList.remove('flex');
+          return;
+        }
+
+        if (state.filteredStores.length === 0) {
+          emptySearchState.classList.remove('hidden');
+          emptySearchState.classList.add('flex');
+          emptySearchDesc.textContent = state.searchQuery
+            ? `沒有與「${state.searchQuery}」相符的店名、介紹或地址資料，請嘗試其他關鍵字。`
+            : '目前試算表中尚無可顯示的店家資料，請確認欄位格式與座標數值是否完整。';
+          resetSearchBtn.classList.toggle('hidden', !state.searchQuery);
+          return;
+        }
+
+        emptySearchState.classList.add('hidden');
+        emptySearchState.classList.remove('flex');
+
+        for (const store of state.filteredStores) {
+          const card = document.createElement('article');
+          card.className =
+            'group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md';
+
+          const imageLink = document.createElement('a');
+          imageLink.href = buildDetailHref(store.id);
+          imageLink.className = 'block aspect-[4/3] w-full overflow-hidden bg-slate-100';
+          imageLink.appendChild(createImageWithFallback(store.imageUrl, store.name, 'h-full w-full'));
+          card.appendChild(imageLink);
+
+          const body = document.createElement('div');
+          body.className = 'flex flex-1 flex-col p-5';
+
+          // Unboxed metadata row (zero pills)
+          const meta = document.createElement('div');
+          meta.className = 'flex items-center gap-2 text-xs text-slate-500';
+          const idSpan = document.createElement('span');
+          idSpan.className = 'font-mono font-medium tabular-nums text-slate-600';
+          idSpan.textContent = store.id;
+          const sep = document.createElement('span');
+          sep.setAttribute('aria-hidden', 'true');
+          sep.textContent = '·';
+          const coordSpan = document.createElement('span');
+          coordSpan.className = 'font-mono tabular-nums truncate';
+          coordSpan.textContent = `${store.latitude.toFixed(4)}, ${store.longitude.toFixed(4)}`;
+          meta.append(idSpan, sep, coordSpan);
+          body.appendChild(meta);
+
+          const titleLink = document.createElement('a');
+          titleLink.href = buildDetailHref(store.id);
+          titleLink.className =
+            'mt-2 block font-display text-lg font-semibold leading-snug text-slate-900 hover:text-blue-700 transition-colors';
+          titleLink.textContent = store.name;
+          body.appendChild(titleLink);
+
+          const desc = document.createElement('p');
+          desc.className = 'mt-2 flex-1 text-sm leading-relaxed text-slate-600 line-clamp-3';
+          desc.textContent = store.description;
+          body.appendChild(desc);
+
+          const addressRow = document.createElement('div');
+          addressRow.className = 'mt-4 flex items-center gap-1.5 border-t border-slate-100 pt-3.5 text-xs text-slate-500';
+          const pinSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          pinSvg.setAttribute('class', 'h-3.5 w-3.5 shrink-0 text-slate-400');
+          pinSvg.setAttribute('viewBox', '0 0 24 24');
+          pinSvg.setAttribute('fill', 'none');
+          pinSvg.setAttribute('stroke', 'currentColor');
+          pinSvg.setAttribute('stroke-width', '2');
+          pinSvg.setAttribute('aria-hidden', 'true');
+          const pinPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          pinPath.setAttribute('d', 'M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z');
+          const pinCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          pinCircle.setAttribute('cx', '12');
+          pinCircle.setAttribute('cy', '10');
+          pinCircle.setAttribute('r', '3');
+          pinSvg.append(pinPath, pinCircle);
+
+          const addressText = document.createElement('span');
+          addressText.className = 'truncate';
+          addressText.title = store.address;
+          addressText.textContent = store.address;
+          addressRow.append(pinSvg, addressText);
+          body.appendChild(addressRow);
+
+          const actions = document.createElement('div');
+          actions.className = 'mt-3 flex items-center justify-between gap-2';
+
+          const detailBtn = document.createElement('a');
+          detailBtn.href = buildDetailHref(store.id);
+          detailBtn.className =
+            'inline-flex min-h-[36px] items-center rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 whitespace-nowrap';
+          detailBtn.textContent = '查看詳情';
+
+          const mapFocusBtn = document.createElement('button');
+          mapFocusBtn.type = 'button';
+          mapFocusBtn.className =
+            'inline-flex min-h-[36px] items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-blue-700 transition-colors hover:bg-blue-50 whitespace-nowrap cursor-pointer';
+          mapFocusBtn.textContent = '在地圖查看';
+          mapFocusBtn.addEventListener('click', () => focusStoreOnMap(store.id));
+
+          actions.append(detailBtn, mapFocusBtn);
+          body.appendChild(actions);
+          card.appendChild(body);
+          storeCardsGrid.appendChild(card);
+        }
+      }
+
+      // Build safe DOM element for Mapbox Popup (no raw innerHTML)
+      function buildSafePopupElement(props) {
+        const container = document.createElement('div');
+        container.className = 'w-[272px] bg-white text-slate-900';
+
+        if (
+          props.imageUrl &&
+          (props.imageUrl.startsWith('https://') ||
+            props.imageUrl.startsWith('http://') ||
+            props.imageUrl.startsWith('/'))
+        ) {
+          const imgWrapper = document.createElement('div');
+          imgWrapper.className = 'aspect-[16/10] w-full overflow-hidden bg-slate-100';
+          const img = document.createElement('img');
+          img.src = props.imageUrl;
+          img.alt = props.name;
+          img.referrerPolicy = 'no-referrer';
+          img.className = 'h-full w-full object-cover';
+          img.onerror = () => {
+            imgWrapper.style.display = 'none';
+          };
+          imgWrapper.appendChild(img);
+          container.appendChild(imgWrapper);
+        }
+
+        const body = document.createElement('div');
+        body.className = 'p-4';
+
+        const meta = document.createElement('div');
+        meta.className = 'font-mono text-[11px] font-medium text-slate-500';
+        meta.textContent = `${props.id} · ${Number(props.latitude).toFixed(4)}, ${Number(props.longitude).toFixed(4)}`;
+
+        const title = document.createElement('h4');
+        title.className = 'mt-1 text-base font-semibold leading-snug text-slate-900';
+        title.textContent = props.name;
+
+        const desc = document.createElement('p');
+        desc.className = 'mt-1.5 text-xs leading-relaxed text-slate-600 line-clamp-3';
+        desc.textContent = props.description;
+
+        const address = document.createElement('div');
+        address.className = 'mt-3 border-t border-slate-100 pt-2.5 text-xs text-slate-500';
+        address.textContent = props.address;
+
+        const detailLink = document.createElement('a');
+        detailLink.href = buildDetailHref(props.id);
+        detailLink.className =
+          'mt-3 inline-flex items-center text-xs font-medium text-blue-700 hover:underline underline-offset-4';
+        detailLink.textContent = '查看店家詳情 →';
+
+        body.append(meta, title, desc, address, detailLink);
+        container.appendChild(body);
+        return container;
+      }
+
+      function fitMapToGeoJson(geoJson) {
+        if (!mapInstance || geoJson.features.length === 0) return;
+        if (geoJson.features.length === 1) {
+          const [lng, lat] = geoJson.features[0].geometry.coordinates;
+          mapInstance.flyTo({ center: [lng, lat], zoom: 15, duration: 700 });
+          return;
+        }
+        const bounds = new window.mapboxgl.LngLatBounds();
+        for (const f of geoJson.features) {
+          bounds.extend(f.geometry.coordinates);
+        }
+        mapInstance.fitBounds(bounds, {
+          padding: { top: 72, bottom: 72, left: 64, right: 64 },
+          maxZoom: 15,
+          duration: 700,
+        });
+      }
+
+      function openPopupForStore(coords, props) {
+        if (!mapInstance) return;
+        if (activePopup) activePopup.remove();
+        activePopup = new window.mapboxgl.Popup({
+          offset: 14,
+          maxWidth: '290px',
+          closeButton: true,
+          closeOnClick: true,
+        })
+          .setLngLat(coords)
+          .setDOMContent(buildSafePopupElement(props))
+          .addTo(mapInstance);
+      }
+
+      function initOrSyncMap() {
+        const geoJson = storesToGeoJson(state.filteredStores);
+        mapMarkerCount.textContent = `共 ${geoJson.features.length} 間店家標記`;
+
+        if (!MAPBOX_TOKEN || !window.mapboxgl) {
+          mapFrame.classList.add('hidden');
+          mapErrorBox.classList.remove('hidden');
+          mapErrorBox.classList.add('flex');
+          mapErrorText.textContent = !window.mapboxgl
+            ? 'Mapbox GL JS 腳本載入失敗，請檢查網路連線。'
+            : '尚未設定 Mapbox Access Token。';
+          return;
+        }
+
+        if (!state.hasInitializedMap) {
+          state.hasInitializedMap = true;
+          window.mapboxgl.accessToken = MAPBOX_TOKEN;
+
+          const initialCenter =
+            geoJson.features.length > 0 ? geoJson.features[0].geometry.coordinates : [121.535, 25.042];
+
+          mapInstance = new window.mapboxgl.Map({
+            container: 'mapbox-canvas',
+            style: 'mapbox://styles/mapbox/streets-v12',
+            center: initialCenter,
+            zoom: 12.5,
+          });
+
+          mapInstance.addControl(new window.mapboxgl.NavigationControl({ visualizePitch: true }), 'top-right');
+
+          mapInstance.on('load', () => {
+            const currentGeoJson = storesToGeoJson(state.filteredStores);
+            mapInstance.addSource('stores-source', {
+              type: 'geojson',
+              data: currentGeoJson,
+            });
+
+            mapInstance.addLayer({
+              id: 'stores-halo',
+              type: 'circle',
+              source: 'stores-source',
+              paint: {
+                'circle-radius': 15,
+                'circle-color': '#1D4ED8',
+                'circle-opacity': 0.16,
+              },
+            });
+
+            mapInstance.addLayer({
+              id: 'stores-points',
+              type: 'circle',
+              source: 'stores-source',
+              paint: {
+                'circle-radius': 8,
+                'circle-color': '#1D4ED8',
+                'circle-stroke-width': 2.5,
+                'circle-stroke-color': '#FFFFFF',
+              },
+            });
+
+            mapInstance.addLayer({
+              id: 'stores-labels',
+              type: 'symbol',
+              source: 'stores-source',
+              layout: {
+                'text-field': ['get', 'name'],
+                'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],
+                'text-size': 12,
+                'text-offset': [0, 1.45],
+                'text-anchor': 'top',
+                'text-allow-overlap': false,
+              },
+              paint: {
+                'text-color': '#0F172A',
+                'text-halo-color': '#FFFFFF',
+                'text-halo-width': 1.75,
+              },
+            });
+
+            const onMarkerClick = (e) => {
+              const feature = e.features && e.features[0];
+              if (!feature || feature.geometry.type !== 'Point') return;
+              const coords = feature.geometry.coordinates;
+              const props = feature.properties;
+              state.selectedStoreId = props.id;
+              mapInstance.flyTo({ center: coords, zoom: Math.max(mapInstance.getZoom(), 14.5), duration: 550 });
+              openPopupForStore(coords, props);
+            };
+
+            mapInstance.on('click', 'stores-points', onMarkerClick);
+            mapInstance.on('click', 'stores-labels', onMarkerClick);
+            mapInstance.on('mouseenter', 'stores-points', () => {
+              mapInstance.getCanvas().style.cursor = 'pointer';
+            });
+            mapInstance.on('mouseleave', 'stores-points', () => {
+              mapInstance.getCanvas().style.cursor = '';
+            });
+            mapInstance.on('mouseenter', 'stores-labels', () => {
+              mapInstance.getCanvas().style.cursor = 'pointer';
+            });
+            mapInstance.on('mouseleave', 'stores-labels', () => {
+              mapInstance.getCanvas().style.cursor = '';
+            });
+
+            mapReady = true;
+
+            if (state.selectedStoreId) {
+              focusTargetFeatureOnMap(state.selectedStoreId, currentGeoJson);
+            } else {
+              fitMapToGeoJson(currentGeoJson);
+            }
+          });
+        } else if (mapReady && mapInstance) {
+          const source = mapInstance.getSource('stores-source');
+          if (source) source.setData(geoJson);
+          if (state.selectedStoreId) {
+            focusTargetFeatureOnMap(state.selectedStoreId, geoJson);
+          } else {
+            fitMapToGeoJson(geoJson);
+          }
+        }
+      }
+
+      function focusTargetFeatureOnMap(storeId, geoJson) {
+        const target = geoJson.features.find((f) => f.properties.id === storeId);
+        if (!target || !mapInstance) return;
+        const coords = target.geometry.coordinates;
+        mapInstance.flyTo({ center: coords, zoom: 15.2, duration: 700 });
+        openPopupForStore(coords, target.properties);
+      }
+
+      // Switch between List View and Map View WITHOUT re-fetching Google Sheet
+      function switchView(mode) {
+        state.viewMode = mode;
+
+        if (mode === 'list') {
+          listViewPanel.classList.remove('hidden');
+          mapViewPanel.classList.add('hidden');
+          tabListBtn.setAttribute('aria-selected', 'true');
+          tabMapBtn.setAttribute('aria-selected', 'false');
+          tabListBtn.className =
+            'inline-flex min-h-[34px] items-center gap-1.5 rounded-md bg-white px-3.5 py-1.5 text-xs font-medium text-slate-900 shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer';
+          tabMapBtn.className =
+            'inline-flex min-h-[34px] items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 cursor-pointer';
+        } else {
+          listViewPanel.classList.add('hidden');
+          mapViewPanel.classList.remove('hidden');
+          tabListBtn.setAttribute('aria-selected', 'false');
+          tabMapBtn.setAttribute('aria-selected', 'true');
+          tabListBtn.className =
+            'inline-flex min-h-[34px] items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 cursor-pointer';
+          tabMapBtn.className =
+            'inline-flex min-h-[34px] items-center gap-1.5 rounded-md bg-white px-3.5 py-1.5 text-xs font-medium text-blue-700 shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer';
+
+          initOrSyncMap();
+          requestAnimationFrame(() => {
+            if (mapInstance) mapInstance.resize();
+          });
+        }
+      }
+
+      function focusStoreOnMap(storeId) {
+        state.selectedStoreId = storeId;
+        switchView('map');
+        if (mapReady) {
+          focusTargetFeatureOnMap(storeId, storesToGeoJson(state.filteredStores));
+        }
+        document.getElementById('directory-workspace')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      function applySearchAndRender() {
+        const q = state.searchQuery.trim().toLowerCase();
+        state.filteredStores = !q
+          ? state.allStores
+          : state.allStores.filter(
+              (s) =>
+                s.name.toLowerCase().includes(q) ||
+                s.description.toLowerCase().includes(q) ||
+                s.address.toLowerCase().includes(q) ||
+                s.id.toLowerCase().includes(q)
+            );
+
+        clearSearchBtn.classList.toggle('hidden', !state.searchQuery);
+        clearSearchBtn.classList.toggle('flex', Boolean(state.searchQuery));
+
+        statDataOrigin.textContent = 'Google Sheet';
+        statStoreCount.textContent = `${state.allStores.length} 間`;
+        filteredCountLabel.textContent = `顯示 ${state.filteredStores.length} / ${state.allStores.length} 間店家`;
+
+        refreshSheetBtn.classList.remove('hidden');
+        refreshSheetBtn.classList.add('inline-flex');
+        refreshIcon.classList.toggle('animate-spin', state.loading);
+
+        errorBanner.classList.toggle('hidden', !state.error);
+        errorBanner.classList.toggle('flex', Boolean(state.error));
+        if (state.error) errorBannerMessage.textContent = state.error;
+
+        const showEmptySheet = !state.loading && !state.error && state.isEmptySheet;
+        emptySheetBanner.classList.toggle('hidden', !showEmptySheet);
+        emptySheetBanner.classList.toggle('flex', showEmptySheet);
+
+        renderListView();
+        if (state.viewMode === 'map' || state.hasInitializedMap) {
+          const geoJson = storesToGeoJson(state.filteredStores);
+          mapMarkerCount.textContent = `共 ${geoJson.features.length} 間店家標記`;
+          if (mapReady && mapInstance) {
+            const source = mapInstance.getSource('stores-source');
+            if (source) source.setData(geoJson);
+            if (!state.selectedStoreId) fitMapToGeoJson(geoJson);
+          }
+        }
+      }
+
+      async function loadDataOnce() {
+        state.loading = true;
+        state.error = null;
+        applySearchAndRender();
+
+        try {
+          const result = await fetchStoresFromGoogleSheet(SHEET_URL);
+          state.allStores = result.stores;
+          state.isEmptySheet = result.isEmptySheet;
+          state.error = null;
+        } catch (err) {
+          state.allStores = [];
+          state.isEmptySheet = false;
+          state.error = err instanceof Error ? err.message : '無法載入 Google Sheet 資料';
+        } finally {
+          state.loading = false;
+          cacheStoresForDetailPage();
+          applySearchAndRender();
+        }
+      }
+
+      // Event bindings
+      tabListBtn.addEventListener('click', () => switchView('list'));
+      tabMapBtn.addEventListener('click', () => switchView('map'));
+      document.getElementById('nav-list-link').addEventListener('click', () => switchView('list'));
+      document.getElementById('nav-map-link').addEventListener('click', () => switchView('map'));
+
+      searchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        applySearchAndRender();
+      });
+      clearSearchBtn.addEventListener('click', () => {
+        state.searchQuery = '';
+        searchInput.value = '';
+        applySearchAndRender();
+      });
+      resetSearchBtn.addEventListener('click', () => {
+        state.searchQuery = '';
+        searchInput.value = '';
+        applySearchAndRender();
+      });
+
+      refreshSheetBtn.addEventListener('click', loadDataOnce);
+      document.getElementById('header-resync-btn').addEventListener('click', loadDataOnce);
+      document.getElementById('empty-resync-btn').addEventListener('click', loadDataOnce);
+      document.getElementById('error-resync-btn').addEventListener('click', loadDataOnce);
+
+      document.getElementById('fit-all-markers-btn').addEventListener('click', () => {
+        state.selectedStoreId = null;
+        if (activePopup) activePopup.remove();
+        fitMapToGeoJson(storesToGeoJson(state.filteredStores));
+      });
+
+      // Handle initial query parameters (e.g. returning from detail.html?id=... -> index.html?view=map&focus=...)
+      const urlParams = new URLSearchParams(window.location.search);
+      const initialView = urlParams.get('view');
+      const initialFocus = urlParams.get('focus');
+
+      loadDataOnce().then(() => {
+        if (initialFocus) {
+          state.selectedStoreId = initialFocus;
+        }
+        if (initialView === 'map') {
+          switchView('map');
+        }
+      });
+      })();
+    </script>
+  </body>
+</html>
