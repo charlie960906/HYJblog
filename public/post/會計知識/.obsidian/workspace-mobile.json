@@ -1,0 +1,228 @@
+{
+  "main": {
+    "id": "fcd177c0a43f6205",
+    "type": "split",
+    "children": [
+      {
+        "id": "c6a008f7cfc6ca7f",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "e7166f2c9c1fdbaf",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "第5章_買賣業會計/買賣業的營業循環.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "買賣業的營業循環"
+            }
+          }
+        ],
+        "stacked": true
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "ab2723a8961e39e2",
+    "type": "mobile-drawer",
+    "children": [
+      {
+        "id": "e14722ba013392f8",
+        "type": "leaf",
+        "state": {
+          "type": "file-explorer",
+          "state": {
+            "sortOrder": "byCreatedTimeReverse",
+            "autoReveal": false,
+            "showSearch": false,
+            "searchQuery": ""
+          },
+          "icon": "lucide-folder-closed",
+          "title": "檔案瀏覽器"
+        }
+      },
+      {
+        "id": "357209603a1c71ea",
+        "type": "leaf",
+        "state": {
+          "type": "search",
+          "state": {
+            "query": "",
+            "matchingCase": true,
+            "explainSearch": false,
+            "collapseAll": false,
+            "extraContext": false,
+            "sortOrder": "alphabetical"
+          },
+          "icon": "lucide-search",
+          "title": "搜尋"
+        }
+      },
+      {
+        "id": "a59be9dbf3ddfc9a",
+        "type": "leaf",
+        "state": {
+          "type": "tag",
+          "state": {
+            "sortOrder": "frequency",
+            "useHierarchy": true,
+            "showSearch": false,
+            "searchQuery": ""
+          },
+          "icon": "lucide-tags",
+          "title": "標籤"
+        }
+      },
+      {
+        "id": "d2b117e0aa760831",
+        "type": "leaf",
+        "state": {
+          "type": "all-properties",
+          "state": {
+            "sortOrder": "frequency",
+            "showSearch": false,
+            "searchQuery": ""
+          },
+          "icon": "lucide-archive",
+          "title": "所有屬性"
+        }
+      },
+      {
+        "id": "79681eaf86d30ec1",
+        "type": "leaf",
+        "state": {
+          "type": "bookmarks",
+          "state": {
+            "showSearch": false,
+            "searchQuery": ""
+          },
+          "icon": "lucide-bookmark",
+          "title": "書籤"
+        }
+      }
+    ],
+    "currentTab": 0
+  },
+  "right": {
+    "id": "d932e54cf99f8247",
+    "type": "mobile-drawer",
+    "children": [
+      {
+        "id": "8d26439fa1a07745",
+        "type": "leaf",
+        "state": {
+          "type": "backlink",
+          "state": {
+            "file": "第6章_存貨/零售價法.md",
+            "collapseAll": false,
+            "extraContext": false,
+            "sortOrder": "alphabetical",
+            "showSearch": false,
+            "searchQuery": "",
+            "backlinkCollapsed": false,
+            "unlinkedCollapsed": true
+          },
+          "icon": "links-coming-in",
+          "title": "反向連結"
+        }
+      },
+      {
+        "id": "e2dff7c6abf04fe7",
+        "type": "leaf",
+        "state": {
+          "type": "outgoing-link",
+          "state": {
+            "file": "第6章_存貨/Lin Electronics 各方法比較.md",
+            "linksCollapsed": false,
+            "unlinkedCollapsed": true
+          },
+          "icon": "links-going-out",
+          "title": "對外連結"
+        }
+      },
+      {
+        "id": "ce85d173fd902234",
+        "type": "leaf",
+        "state": {
+          "type": "outline",
+          "state": {
+            "file": "第6章_存貨/Lin Electronics 各方法比較.md",
+            "followCursor": false,
+            "showSearch": false,
+            "searchQuery": ""
+          },
+          "icon": "lucide-list",
+          "title": "大綱"
+        }
+      }
+    ],
+    "currentTab": 0
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:開啟快速切換": false,
+      "graph:查看關聯圖": false,
+      "canvas:建立新畫布": false,
+      "daily-notes:開啟今天的每日筆記": false,
+      "templates:插入模板": false,
+      "command-palette:開啟命令面板": false,
+      "bases:建立新的 base": false
+    }
+  },
+  "active": "e14722ba013392f8",
+  "lastOpenFiles": [
+    "第6章_存貨/零售價法.md",
+    "第6章_存貨/銷貨成本公式.sync-conflict-20261202-154357-KLXPCX6.md",
+    "圖片/20261128_110536.jpg",
+    "圖片/20261128_110429.jpg",
+    "第6章_存貨/審慎原則.sync-conflict-20261202-154600-KLXPCX6.md",
+    "第6章_存貨/存貨所有權的判斷.sync-conflict-20261202-154600-KLXPCX6.md",
+    "第6章_存貨/存貨成本的構成.sync-conflict-20261202-154546-KLXPCX6.md",
+    "第6章_存貨/一致性原則.sync-conflict-20261202-154545-KLXPCX6.md",
+    "第6章_存貨/數據分析與存貨管理.sync-conflict-20261202-154542-KLXPCX6.md",
+    "第6章_存貨/及時生產制度 JIT.sync-conflict-20261202-154542-KLXPCX6.md",
+    "第6章_存貨/在途商品與FOB條件.sync-conflict-20261202-154540-KLXPCX6.md",
+    "第6章_存貨/存貨錯誤對財務狀況表的影響.sync-conflict-20261202-154540-KLXPCX6.md",
+    "第6章_存貨/存貨水準透露的生產計畫.sync-conflict-20261202-154533-KLXPCX6.md",
+    "第6章_存貨/定期盤存制與永續盤存制.sync-conflict-20261202-154529-KLXPCX6.md",
+    "會計知識.sync-conflict-20261202-154518-KLXPCX6.md",
+    "第6章_存貨/個別認定法.sync-conflict-20261202-154506-KLXPCX6.md",
+    "題目/第6章 存貨 題目.docx",
+    "第6章_存貨/移動平均法.sync-conflict-20261202-154500-KLXPCX6.md",
+    "第6章_存貨/毛利率法.sync-conflict-20261202-154459-KLXPCX6.md",
+    "第6章_存貨/存貨週轉天數.sync-conflict-20261202-154453-KLXPCX6.md",
+    "第6章_存貨/IFRS 與美國 GAAP（第6章）.md",
+    "第6章_存貨/零售價法.sync-conflict-20261202-154451-KLXPCX6.md",
+    "第6章_存貨/成本與淨變現價值孰低法 LCNRV.sync-conflict-20261202-154443-KLXPCX6.md",
+    "第6章_存貨/存貨週轉率.sync-conflict-20261202-154443-KLXPCX6.md",
+    "題目/第5章 買賣業會計 題目.docx",
+    "第6章_存貨/Lin Electronics 各方法比較.sync-conflict-20261202-154440-KLXPCX6.md",
+    "第6章_存貨/存貨錯誤對損益表的影響.sync-conflict-20261202-154437-KLXPCX6.md",
+    "第6章_存貨/加權平均法.sync-conflict-20261202-154433-KLXPCX6.md",
+    "第1章_會計在行動中/企業組織型態.sync-conflict-20261202-154432-KLXPCX6.md",
+    "第6章_存貨/寄銷商品.sync-conflict-20261202-154417-KLXPCX6.md",
+    "題目/第4章 完成會計循環 題目.sync-conflict-20261202-154353-KLXPCX6.docx",
+    "第5章_買賣業會計",
+    "圖片/20261128_232936.jpg",
+    "圖片/20261128_232900.jpg",
+    "圖片/20261128_232926.jpg",
+    "圖片/20261128_110348.jpg",
+    "圖片/20261128_110440.jpg",
+    "圖片/20261128_233432.jpg",
+    "圖片/20261128_103203.jpg",
+    "圖片/20261128_233144.jpg",
+    "圖片",
+    "未命名.base",
+    "未命名 1.base",
+    "未命名 1.canvas",
+    "未命名.canvas",
+    "第1章_會計在行動中",
+    "第2章_記錄程序",
+    "第3章_調整分錄"
+  ]
+}

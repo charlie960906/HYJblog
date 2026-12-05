@@ -7,6 +7,7 @@ import { useLanguage } from '@/app/providers';
 interface FolderClientProps {
   allPosts: PostMetadata[];
   categories: string[];
+  vaults?: { name: string; href: string; noteCount: number; canvasCount: number }[];
 }
 
 // 給每個分類配置圖標（完整保留你原汁原味的精緻圖標配置）
@@ -21,7 +22,7 @@ const categoryIcons: Record<string, string> = {
   'project': '🎯',
 };
 
-export default function FolderClient({ allPosts, categories }: FolderClientProps) {
+export default function FolderClient({ allPosts, categories, vaults = [] }: FolderClientProps) {
   const { language } = useLanguage();
   const en = language === 'en';
   const getCategoryIcon = (category: string): string => {
@@ -60,6 +61,23 @@ export default function FolderClient({ allPosts, categories }: FolderClientProps
               category={category}
               posts={getPostsByCategory(category)}
               icon={getCategoryIcon(category)}
+            />
+          </div>
+        ))}
+        {vaults.map((vault, index) => (
+          <div
+            key={`vault-${vault.name}`}
+            className="animate-list-item"
+            style={{ animationDelay: `${(categories.length + index) * 50}ms` }}
+          >
+            <CategoryCard
+              category={vault.name}
+              posts={[]}
+              icon="🗂️"
+              href={vault.href}
+              countText={en
+                ? `${vault.noteCount} notes${vault.canvasCount ? ` · ${vault.canvasCount} canvas` : ''} · Obsidian`
+                : `${vault.noteCount} 則筆記${vault.canvasCount ? `・${vault.canvasCount} 張心智圖` : ''}・Obsidian`}
             />
           </div>
         ))}

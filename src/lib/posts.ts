@@ -6,17 +6,94 @@ import hljs from 'highlight.js/lib/common';
 
 const postsDirectory = path.join(process.cwd(), 'public/post');
 let sortedPostsCache: PostData[] | undefined;
+let wikiLinkIndexCache: Map<string, string> | undefined;
 
-function getMarkdownFiles(directory: string, relativeDirectory = ''): string[] {
+/**
+ * Obsidian 筆記庫（vault）：這些 public/post 底下的頂層資料夾不當成一篇篇文章，
+ * 而是以 /vault/<資料夾> 的 Obsidian 介面呈現（檔案樹、筆記、Canvas、反向連結）。
+ */
+export const VAULT_FOLDERS = ['會計知識'];
+
+export function isVaultSlug(slug: string) {
+  return VAULT_FOLDERS.includes(slug.replace(/\\/g, '/').split('/')[0]);
+}
+
+export function encodeSlug(slug: string) {
+  return slug.split('/').map(encodeURIComponent).join('/');
+}
+
+/** Obsidian 標題錨點：標題文字，空白換成 - */
+export function headingAnchor(text: string) {
+  return text.trim().replace(/\s+/g, '-');
+}
+
+function getAllMarkdownSlugs(extension = '.md'): string[] {
+  if (!fs.existsSync(postsDirectory)) return [];
+  return getMarkdownFiles(postsDirectory, '', extension).map((fileName) => (
+    fileName.slice(0, -extension.length).split(path.sep).join('/')
+  ));
+}
+
+/**
+ * 建立「檔名 → 網址」對照表，讓 Obsidian 的 [[筆記名稱]] 可以轉成站內連結
+ */
+function getWikiLinkIndex(): Map<string, string> {
+  if (!wikiLinkIndexCache) {
+    const hrefFor = (slug: string) => (isVaultSlug(slug) ? `/vault/${encodeSlug(slug)}` : `/blog/${encodeSlug(slug)}`);
+    wikiLinkIndexCache = new Map([
+      ...getAllMarkdownSlugs().map((slug) => [slug.split('/').pop() as string, hrefFor(slug)] as const),
+      ...getAllMarkdownSlugs('.canvas')
+        .filter(isVaultSlug)
+        .map((slug) => [`${slug.split('/').pop()}.canvas`, `/vault/${encodeSlug(slug)}`] as const),
+    ]);
+  }
+  return wikiLinkIndexCache;
+}
+
+/** 取得 [[名稱]] 對應的站內網址（找不到回傳 undefined） */
+export function resolveWikiLink(name: string) {
+  const index = getWikiLinkIndex();
+  return index.get(name) ?? index.get(name.replace(/\.md$/, ''));
+}
+
+/**
+ * 將 [[筆記]]、[[筆記|顯示文字]]、[[筆記#標題]] 轉成 Markdown 連結（程式碼區塊內不轉換）
+ */
+export function replaceWikiLinksOutsideCode(content: string) {
+  if (!content.includes('[[')) return content;
+  let fenceCharacter: string | null = null;
+
+  return content.split('\n').map((line) => {
+    const fenceMatch = line.match(/^\s{0,3}(`{3,}|~{3,})/);
+    if (fenceMatch) {
+      const currentFenceCharacter = fenceMatch[1][0];
+      if (fenceCharacter === currentFenceCharacter) fenceCharacter = null;
+      else if (!fenceCharacter) fenceCharacter = currentFenceCharacter;
+      return line;
+    }
+    if (fenceCharacter) return line;
+
+    return line.replace(/!?\[\[([^\]|#]+)(#[^\]|]*)?(?:\|([^\]]*))?\]\]/g, (_, target: string, heading: string | undefined, alias: string | undefined) => {
+      const name = target.trim();
+      const label = (alias ?? name.replace(/\.(md|canvas)$/, '')).trim();
+      const href = resolveWikiLink(name);
+      if (!href) return label;
+      const hash = heading ? `#${encodeURIComponent(headingAnchor(heading.slice(1)))}` : '';
+      return `[${label}](${href}${hash})`;
+    });
+  }).join('\n');
+}
+
+function getMarkdownFiles(directory: string, relativeDirectory = '', extension = '.md'): string[] {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const relativePath = path.join(relativeDirectory, entry.name);
     const fullPath = path.join(directory, entry.name);
 
     if (entry.isDirectory()) {
-      return getMarkdownFiles(fullPath, relativePath);
+      return getMarkdownFiles(fullPath, relativePath, extension);
     }
 
-    return entry.isFile() && entry.name.endsWith('.md') ? [relativePath] : [];
+    return entry.isFile() && entry.name.endsWith(extension) ? [relativePath] : [];
   });
 }
 
@@ -163,13 +240,8 @@ export interface SerializedPost extends Omit<PostData, 'content'> {
  * 獲取所有文章的 Slug 列表
  */
 export function getAllPostSlugs(): string[] {
-  if (!fs.existsSync(postsDirectory)) {
-    return [];
-  }
-
-  return getMarkdownFiles(postsDirectory).map((fileName) => (
-    fileName.replace(/\.md$/, '').split(path.sep).join('/')
-  ));
+  // 筆記庫（vault）資料夾不產生一篇篇的文章，改由 /vault 以 Obsidian 介面呈現
+  return getAllMarkdownSlugs().filter((slug) => !isVaultSlug(slug));
 }
 
 /**
@@ -185,10 +257,11 @@ export function getPostData(slug: string): PostData {
   const wordsPerMinute = 200;
   const cleanContent = content.replace(/[#*`\s]/g, '');
   const readingTime = Math.max(1, Math.ceil(cleanContent.length / wordsPerMinute));
+  const fileName = cleanSlug.split('/').pop() ?? cleanSlug;
 
   return {
     slug: cleanSlug,
-    title: typeof data.title === 'string' ? data.title : cleanSlug,
+    title: typeof data.title === 'string' ? data.title : fileName,
     date: typeof data.date === 'string' ? data.date : new Date().toISOString().split('T')[0],
     description: typeof data.description === 'string' ? data.description : '',
     tags: Array.isArray(data.tags) ? data.tags.filter((tag): tag is string => typeof tag === 'string') : [],
@@ -218,7 +291,9 @@ export function getSortedPostsData(): PostData[] {
     .map((slug) => getPostData(slug))
     .filter((post) => post.published);
 
-  sortedPostsCache = allPostsData.sort((a, b) => (a.date < b.date ? 1 : -1));
+  sortedPostsCache = allPostsData.sort((a, b) => (
+    a.date !== b.date ? (a.date < b.date ? 1 : -1) : a.slug.localeCompare(b.slug, 'zh-Hant')
+  ));
   return [...sortedPostsCache];
 }
 
@@ -235,7 +310,7 @@ export function getHomePostsData(): PostData[] {
 export async function getSerializedPost(slug: string): Promise<SerializedPost> {
   const post = getPostData(slug);
   const htmlContent = optimizeMediaLoading(
-    renderMarkdown(post.content),
+    renderMarkdown(replaceWikiLinksOutsideCode(post.content)),
   );
 
   return {
@@ -327,3 +402,4 @@ export function getPostsByTag(tag: string): PostData[] {
     post.tags && post.tags.some((t) => t.toLowerCase() === decodedTag)
   );
 }
+

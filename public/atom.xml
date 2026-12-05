@@ -2,7 +2,7 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
     <id>https://hyjblog.hyjdevelop.com</id>
     <title>HYJBLOG</title>
-    <updated>2026-11-07T14:06:05.768Z</updated>
+    <updated>2026-12-05T08:36:25.489Z</updated>
     <generator>https://github.com/jpmonette/feed</generator>
     <author>
         <name>HYJBLOG</name>
@@ -13,14 +13,383 @@
     <icon>https://hyjblog.hyjdevelop.com/favicon.ico</icon>
     <rights>© 2026 HYJBLOG. All rights reserved.</rights>
     <entry>
+        <title type="html"><![CDATA[HTML5 WEB APP程式設計第九周心得]]></title>
+        <id>https://hyjblog.hyjdevelop.com/blog/HTML_homework/HTMLclass9</id>
+        <link href="https://hyjblog.hyjdevelop.com/blog/HTML_homework/HTMLclass9"/>
+        <updated>2026-11-26T00:00:00.000Z</updated>
+        <summary type="html"><![CDATA[使用 Google 試算表與 Mapbox GL JS 製作可切換列表及地圖的店家瀏覽網站。]]></summary>
+        <content type="html"><![CDATA[<h2>作業：建立可以切換列表與地圖的店家瀏覽網站</h2>
+<p>網站：<a href="https://htmlshopmap.netlify.app/">城市店鋪指南</a>  </p>
+<h2>Google 試算表資料與 JavaScript</h2>
+<p><a href="https://docs.google.com/spreadsheets/d/1qxdnNbvvwxvXXFbQkqQdYOSVz7wU6OT0paWldyXRyY8/edit?usp=sharing">Google 試算表</a></p>
+<p>JavaScript 使用 <code>fetch()</code> 讀取試算表，再把每一列整理成一致的店家物件。整理資料時先檢查欄位和座標，避免缺少店名或座標格式錯誤的資料被拿來產生地圖標記。試算表也必須設定為可供網站讀取的公開檢視權限。</p>
+<pre><code class="language-JavaScript">const store = {
+  id: &#39;S001&#39;,
+  name: &#39;店家名稱&#39;,
+  description: &#39;店家介紹&#39;,
+  address: &#39;店家地址&#39;,
+  imageUrl: &#39;https://example.com/store.jpg&#39;,
+  latitude: 25.033,
+  longitude: 121.5654
+};
+</code></pre>
+<p>參考連結：<br><a href="https://developers.google.com/chart/interactive/docs/querylanguage">Google Visualization API - Query Language</a><br><a href="https://developer.mozilla.org/zh-TW/docs/Web/API/Fetch_API">MDN - Fetch API</a></p>
+<h2>列表模式：動態產生店家卡片</h2>
+<p>列表模式不是在 HTML 中預先寫好每一家店的卡片
+由 JavaScript 根據整理後的店家資料建立卡片。
+卡片可以呈現照片、店名、介紹、地址，並提供查看地圖位置等操作。
+新增或修改試算表資料後，重新讀取就能更新畫面，不必逐張修改 HTML。</p>
+<p>搜尋功能也使用同一份店家資料，依照店名、介紹、地址或編號篩選結果，再同步更新列表和地圖上的店家。</p>
+<h2>地圖模式：GeoJSON 與 Mapbox</h2>
+<p>Mapbox GL JS 使用 GeoJSON 取得地理資料。
+GeoJSON 的 <code>FeatureCollection</code> 包含多個 <code>Feature</code>；每家店是一個 <code>Point</code>，並將店家資訊放在 <code>properties</code> 中。
+座標順序是<strong>經度在前、緯度在後</strong>：</p>
+<pre><code class="language-JavaScript">function storesToGeoJson(stores) {
+  return {
+    type: &#39;FeatureCollection&#39;,
+    features: stores.map((store) =&gt; ({
+      type: &#39;Feature&#39;,
+      id: store.id,
+      geometry: {
+        type: &#39;Point&#39;,
+        coordinates: [store.longitude, store.latitude]
+      },
+      properties: {
+        name: store.name,
+        description: store.description,
+        address: store.address
+      }
+    }))
+  };
+}
+</code></pre>
+<p>將 GeoJSON 加入 Mapbox 的資料來源後，就能在地圖上呈現所有店家的位置。
+點擊標記時，可以從該點的 <code>properties</code> 取得店名、介紹和地址，並顯示資訊彈出視窗。
+Mapbox 的導覽控制項則提供縮放及旋轉等操作，地圖本身也可以拖曳移動。</p>
+<p>參考連結：<br><a href="https://docs.mapbox.com/mapbox-gl-js/guides/">Mapbox GL JS - Getting started</a><br><a href="https://docs.mapbox.com/mapbox-gl-js/style-spec/sources/">Mapbox GL JS - Sources</a><br><a href="https://www.rfc-editor.org/rfc/rfc7946">GeoJSON 格式規範（RFC 7946）</a></p>
+<h2>切換列表與地圖</h2>
+<p>切換按鈕只負責顯示所選的區塊，不會再次呼叫 Google 試算表。
+地圖與列表共用同一份 <code>allStores</code> 店家資料；搜尋後的 <code>filteredStores</code> 也會同時用來更新卡片和 GeoJSON，
+兩種模式顯示的內容一致。</p>
+<pre><code class="language-JavaScript">function switchView(mode) {
+  state.viewMode = mode;
+
+  if (mode === &#39;list&#39;) {
+    listViewPanel.classList.remove(&#39;hidden&#39;);
+    mapViewPanel.classList.add(&#39;hidden&#39;);
+  } else {
+    listViewPanel.classList.add(&#39;hidden&#39;);
+    mapViewPanel.classList.remove(&#39;hidden&#39;);
+    initOrSyncMap();
+  }
+}
+</code></pre>
+]]></content>
+        <author>
+            <name>HYJBLOG</name>
+            <uri>https://hyjblog.hyjdevelop.com</uri>
+        </author>
+        <category label="課程心得"/>
+    </entry>
+    <entry>
+        <title type="html"><![CDATA[HTML5 WEB APP程式設計第八周心得]]></title>
+        <id>https://hyjblog.hyjdevelop.com/blog/HTML_homework/HTMLclass8</id>
+        <link href="https://hyjblog.hyjdevelop.com/blog/HTML_homework/HTMLclass8"/>
+        <updated>2026-11-20T00:00:00.000Z</updated>
+        <summary type="html"><![CDATA[保留商品平台並整合新文易數新聞卡片，使用 cursor 載入更多新聞。]]></summary>
+        <content type="html"><![CDATA[<h2>作業：整合最新消息與相關新聞</h2>
+<p>網站：<a href="https://onlineshopwithapi.netlify.app/">精選商品資訊平台</a></p>
+<p>保留原本的商品搜尋與商品卡片，並在首頁加入相關新聞卡片，以及最新消息公告列表和編輯表單。  </p>
+<h2>新文易數 API 與新聞卡片</h2>
+<p>相關新聞由新文易數 API 提供。<br>使用 <code>fetch()</code> 呼叫文章端點，並取得標題、媒體名稱、發布時間、縮圖和原文網址等欄位。</p>
+<pre><code class="language-JavaScript">var NEWS_API_URL =
+  &quot;https://tag.observe.tw/api/v1/articles?hours=72&amp;limit=9&quot;;
+
+fetch(NEWS_API_URL)
+  .then(function(response) {
+    if (!response.ok) throw new Error(&quot;新聞資料載入失敗&quot;);
+    return response.json();
+  })
+  .then(function(data) {
+    renderRelatedNews(data.articles);
+  });
+</code></pre>
+<p>每篇新聞使用 DaisyUI 的 <code>card</code> 樣式呈現，內容包含縮圖、標題、媒體、日期和前往原文的連結。<br>部分 API 資料可能沒有圖片，用預設縮圖補上，避免卡片圖片區域空白。  </p>
+<p>第一次載入會顯示 9 則新聞。API 回應的 <code>nextCursor</code> 可以用來查詢下一頁；按下「更多新聞」後，程式把 cursor 加入請求網址，再把下一批 9 則接在目前的卡片後面。</p>
+<pre><code class="language-JavaScript">fetch(NEWS_API_URL + &quot;&amp;cursor=&quot; + encodeURIComponent(nextNewsCursor))
+  .then(function(response) {
+    if (!response.ok) throw new Error(&quot;新聞 API 回應錯誤&quot;);
+    return response.json();
+  })
+  .then(function(data) {
+    renderRelatedNews(data.articles, true);
+    nextNewsCursor = data.nextCursor || null;
+  });
+</code></pre>
+<p>參考連結：<br><a href="https://tag.observe.tw/api/">新文易數 API 文件</a><br><a href="https://tag.observe.tw/api/v1/articles?hours=72&limit=9">新文易數文章查詢 API</a><br><a href="https://developer.mozilla.org/zh-TW/docs/Web/API/Fetch_API">MDN - Fetch API</a><br><a href="https://daisyui.com/components/card/">DaisyUI - Card</a></p>
+]]></content>
+        <author>
+            <name>HYJBLOG</name>
+            <uri>https://hyjblog.hyjdevelop.com</uri>
+        </author>
+        <category label="課程心得"/>
+    </entry>
+    <entry>
+        <title type="html"><![CDATA[HTML5 WEB APP程式設計第七周心得]]></title>
+        <id>https://hyjblog.hyjdevelop.com/blog/HTML_homework/HTMLclass7</id>
+        <link href="https://hyjblog.hyjdevelop.com/blog/HTML_homework/HTMLclass7"/>
+        <updated>2026-11-15T00:00:00.000Z</updated>
+        <summary type="html"><![CDATA[DaisyUI Input Components 自主學習，製作最新消息資訊編輯頁面]]></summary>
+        <content type="html"><![CDATA[<h2>DaisyUI Input Components 自主學習</h2>
+<h3>Input（文字輸入欄）</h3>
+<p><code>Input</code> 用於讓使用者輸入單行文字，例如編號、標題、帳號、搜尋關鍵字和電子郵件。  </p>
+<pre><code class="language-html">&lt;input type=&quot;text&quot; class=&quot;input input-bordered w-full&quot;
+  placeholder=&quot;請輸入公告標題&quot; required /&gt;
+
+&lt;input type=&quot;url&quot; class=&quot;input input-bordered w-full&quot;
+  placeholder=&quot;https://example.com&quot; /&gt;
+</code></pre>
+<p>重要屬性包括 <code>type</code>、<code>placeholder</code> 和 <code>required</code>。<br><code>type=&quot;url&quot;</code> 可提示瀏覽器檢查網址格式；<code>required</code> 表示送出表單前不可留空。</p>
+<p>實際應用：
+在「最新訊息」編輯頁中，文字輸入欄輸入公告編號和標題以及網址輸入欄輸入連結與圖片網址。</p>
+<p>參考連結：
+<a href="https://daisyui.com/components/input/">DaisyUI - Input</a></p>
+<hr>
+<h3>Textarea（多行文字輸入欄）</h3>
+<p><code>Textarea</code> 用於輸入較長、可能跨越多行的文字，例如公告內容、商品描述、評論和訂單備註。  </p>
+<pre><code class="language-html">&lt;textarea class=&quot;textarea textarea-bordered min-h-32 w-full&quot;
+  placeholder=&quot;請輸入公告內容&quot; required&gt;&lt;/textarea&gt;
+</code></pre>
+<p>實際應用：
+作業使用 <code>textarea textarea-bordered</code> 接收最新訊息的詳細內容。</p>
+<p>參考連結：
+<a href="https://daisyui.com/components/textarea/">DaisyUI - Textarea</a></p>
+<hr>
+<h3>Select（下拉選單）</h3>
+<p><code>Select</code> 選單適合讓使用者從有限的選項中選擇一項，例如商品分類、配送方式、訂單狀態或發布平台。<br>它比顯示一排選項節省版面空間，也能避免使用者輸入不一致的分類名稱。</p>
+<pre><code class="language-html">&lt;select class=&quot;select select-bordered w-full&quot;&gt;
+  &lt;option disabled selected&gt;請選擇商品分類&lt;/option&gt;
+  &lt;option&gt;美食&lt;/option&gt;
+  &lt;option&gt;旅遊住宿&lt;/option&gt;
+  &lt;option&gt;購物優惠&lt;/option&gt;
+&lt;/select&gt;
+</code></pre>
+<p>實際應用：
+最新消息分類：活動、維修、會員或新品
+訂單狀態：處理中、已出貨、已完成
+地址表單中的縣市與地區</p>
+<p>參考連結：
+<a href="https://daisyui.com/components/select/">DaisyUI - Select</a></p>
+<hr>
+<h3>Checkbox（核取方塊）</h3>
+<p><code>Checkbox</code> 可以讓使用者選擇零個、單個或多個選項。<br>HTML 使用 <code>type=&quot;checkbox&quot;</code> 建立核取方塊；如果多個選項名稱相同，通常使用不同的 <code>value</code>。</p>
+<pre><code class="language-html">&lt;label class=&quot;label cursor-pointer justify-start gap-3&quot;&gt;
+  &lt;input type=&quot;checkbox&quot; class=&quot;checkbox checkbox-primary&quot; /&gt;
+  &lt;span class=&quot;label-text&quot;&gt;顯示在首頁&lt;/span&gt;
+&lt;/label&gt;
+</code></pre>
+<p>實際應用：
+公告是否顯示在首頁或寄送電子郵件通知
+商品規格中的多項配件
+註冊表單中的服務條款和優惠資訊同意項目</p>
+<p>參考連結：
+<a href="https://daisyui.com/components/checkbox/">DaisyUI - Checkbox</a></p>
+<hr>
+<h3>Radio（單選按鈕）</h3>
+<p><code>Radio</code> 只能從一組互斥選項中選擇一項。<br>同一組選項需要相同的 <code>name</code>，瀏覽器才會知道它們彼此互斥。</p>
+<pre><code class="language-html">&lt;input type=&quot;radio&quot; name=&quot;news-status&quot;
+  class=&quot;radio radio-primary&quot; value=&quot;published&quot; /&gt;
+&lt;span&gt;立即發布&lt;/span&gt;
+
+&lt;input type=&quot;radio&quot; name=&quot;news-status&quot;
+  class=&quot;radio radio-primary&quot; value=&quot;draft&quot; /&gt;
+&lt;span&gt;儲存草稿&lt;/span&gt;
+</code></pre>
+<p>實際應用：
+最新消息的發布、草稿或排程狀態
+商品尺寸、小、中、大的選擇
+結帳時選擇信用卡或超商付款</p>
+<p>參考連結：
+<a href="https://daisyui.com/components/radio/">DaisyUI - Radio</a></p>
+<hr>
+<h3>Toggle（開關）</h3>
+<p><code>Toggle</code> 是視覺化的開關控制，常用於只需開啟或關閉的設定。<br>雖然本質上仍可使用 <code>Checkbox</code> 實作，但開關樣式較適合設定面板和管理後台。</p>
+<pre><code class="language-html">&lt;input type=&quot;checkbox&quot; class=&quot;toggle toggle-primary&quot; /&gt;
+</code></pre>
+<p>實際應用：
+啟用或停用最新消息
+開關深色模式或電子郵件通知
+商品上下架或庫存警示</p>
+<p>參考連結：
+<a href="https://daisyui.com/components/toggle/">DaisyUI - Toggle</a></p>
+<hr>
+<h3>Range（數值範圍滑桿）</h3>
+<p><code>Range</code> 可讓使用者拖曳滑桿設定數值或選擇數值範圍。<br>可搭配 <code>min</code>、<code>max</code> 和 <code>step</code> 限制可選值。</p>
+<pre><code class="language-html">&lt;input type=&quot;range&quot; min=&quot;0&quot; max=&quot;100&quot; value=&quot;40&quot;
+  class=&quot;range range-primary&quot; /&gt;
+</code></pre>
+<p>實際應用：
+商品價格區間篩選
+設定優惠折扣或圖片透明度
+調整音量、亮度或服務評分</p>
+<p>參考連結：
+<a href="https://daisyui.com/components/range/">DaisyUI - Range</a></p>
+<hr>
+<h3>File Input（檔案上傳）</h3>
+<p><code>File Input</code> 用於讓使用者選擇圖片、文件或其他檔案。<br>可使用 <code>accept=&quot;image/*&quot;</code> 限制只能選擇圖片，也可使用 <code>multiple</code> 允許多選。</p>
+<pre><code class="language-html">&lt;input type=&quot;file&quot; accept=&quot;image/*&quot;
+  class=&quot;file-input file-input-bordered w-full&quot; /&gt;
+</code></pre>
+<p>實際應用：
+上傳最新消息的代表圖片
+商品主圖、證明文件或履歷附件
+上傳個人資料和會員大頭照</p>
+<p>參考連結：
+<a href="https://daisyui.com/components/file-input/">DaisyUI - File Input</a></p>
+<hr>
+<h2>作業：製作最新消息資訊編輯頁面</h2>
+<p>作業展示：<a href="https://onlineshopwithapi.netlify.app">最新消息資訊編輯頁面</a></p>
+<h3>表單版面實作</h3>
+<p>編輯頁面使用 DaisyUI 的卡片、輸入欄、文字區塊和主要按鈕組合：  </p>
+<pre><code class="language-html">&lt;section class=&quot;card bg-base-100 shadow-sm border border-emerald-100 p-6&quot;&gt;
+  &lt;h2 class=&quot;text-xl font-bold&quot;&gt;更新最新訊息&lt;/h2&gt;
+
+  &lt;form id=&quot;latestNewsForm&quot; class=&quot;space-y-4&quot;&gt;
+    &lt;input id=&quot;newsIdInput&quot; type=&quot;text&quot;
+      class=&quot;input input-bordered w-full&quot; required /&gt;
+
+    &lt;input id=&quot;newsTitleInput&quot; type=&quot;text&quot;
+      class=&quot;input input-bordered w-full&quot; required /&gt;
+
+    &lt;input id=&quot;newsDateInput&quot; type=&quot;date&quot;
+      class=&quot;input input-bordered w-full&quot; required /&gt;
+
+    &lt;textarea id=&quot;newsContentInput&quot;
+      class=&quot;textarea textarea-bordered min-h-32 w-full&quot; required&gt;&lt;/textarea&gt;
+
+    &lt;button type=&quot;submit&quot; class=&quot;btn btn-primary w-full&quot;&gt;
+      送出更新
+    &lt;/button&gt;
+  &lt;/form&gt;
+&lt;/section&gt;
+</code></pre>
+<p>版面使用手機優先的響應式設計：編號與標題在小螢幕會各占一列，在較寬螢幕則排列成兩欄。<br>DaisyUI 的 <code>input-bordered</code>、<code>textarea-bordered</code> 和 <code>btn-primary</code> 能統一表單外觀；<br>Tailwind CSS 的 <code>grid-cols-1</code>、<code>sm:grid-cols-2</code> 和 <code>w-full</code> 則負責調整欄位排列與寬度。</p>
+<p>參考連結：
+<a href="https://daisyui.com/components/">DaisyUI - Components</a>
+<a href="https://tailwindcss.com/docs/grid-template-columns">Tailwind CSS - Grid Template Columns</a></p>
+<h3>表單送出</h3>
+<p>表單送出時先使用 <code>preventDefault()</code> 阻止瀏覽器跳轉頁面，再建立 <code>FormData()</code> 將欄位對應到 Google 表單的 entry 編號：</p>
+<pre><code class="language-JavaScript">document.getElementById(&quot;latestNewsForm&quot;).addEventListener(&quot;submit&quot;, function (event) {
+  event.preventDefault();
+
+  var formData = new FormData();
+  formData.append(&quot;entry.643911397&quot;, newsIdInput.value.trim());
+  formData.append(&quot;entry.791199789&quot;, newsTitleInput.value.trim());
+  formData.append(&quot;entry.1244574031&quot;, newsDateInput.value);
+  formData.append(&quot;entry.412099180&quot;, newsContentInput.value.trim());
+
+  fetch(&quot;https://docs.google.com/forms/d/e/表單編號/formResponse&quot;, {
+    method: &quot;POST&quot;,
+    mode: &quot;no-cors&quot;,
+    body: formData
+  });
+});
+</code></pre>
+<p>送出期間按鈕會暫時停用並顯示「送出中...」；送出成功後會清空表單並提示重新同步後即可查看。<br>使用 <code>required</code> 可以阻止必填欄位為空，使用 <code>type=&quot;date&quot;</code> 可以讓瀏覽器提供日期選擇介面，使用 <code>type=&quot;url&quot;</code> 剛好適合連結欄位。</p>
+<p>參考連結：
+<a href="https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms">MDN - HTML Forms</a>
+<a href="https://developer.mozilla.org/zh-TW/docs/Web/API/FormData">MDN - FormData</a>
+<a href="https://developer.mozilla.org/zh-TW/docs/Web/API/Fetch_API">MDN - Fetch API</a></p>
+]]></content>
+        <author>
+            <name>HYJBLOG</name>
+            <uri>https://hyjblog.hyjdevelop.com</uri>
+        </author>
+        <category label="課程心得"/>
+    </entry>
+    <entry>
+        <title type="html"><![CDATA[HTML5 WEB APP程式設計第六周心得]]></title>
+        <id>https://hyjblog.hyjdevelop.com/blog/HTML_homework/HTMLclass6</id>
+        <link href="https://hyjblog.hyjdevelop.com/blog/HTML_homework/HTMLclass6"/>
+        <updated>2026-11-08T00:00:00.000Z</updated>
+        <summary type="html"><![CDATA[使用 DataTables 讀取 Google 試算表，完成可搜尋、排序與分頁的最新消息列表。]]></summary>
+        <content type="html"><![CDATA[<h2>作業：使用 DataTables 製作最新消息列表</h2>
+<p>網站：<a href="https://onlineshopwithapi.netlify.app/">精選商品列表與最新消息（讀取 Google 試算表）</a></p>
+<p>延續上週讀取 Google 試算表的作法<br>將「最新消息」工作表的資料改用 DataTables 呈現  </p>
+<p>資料來源是課程指定的<a href="https://docs.google.com/spreadsheets/d/1GOosTuqGX2kcSTHGDELpyzWyNldirx5spKvO5BNTmwE/edit?usp=sharing">Google 試算表</a><br>網頁透過 Google Visualization API 讀取資料，再把資料轉換成表格列</p>
+<h2>DataTables CDN</h2>
+<p>直接使用 CDN 載入 DataTables 的 CSS 和 JavaScript：  </p>
+<pre><code class="language-html">&lt;link
+  href=&quot;https://cdn.datatables.net/2.3.4/css/dataTables.dataTables.min.css&quot;
+  rel=&quot;stylesheet&quot;
+&gt;
+&lt;script src=&quot;https://cdn.datatables.net/2.3.4/js/dataTables.min.js&quot;&gt;&lt;/script&gt;
+</code></pre>
+<p>使用 CDN 設定簡單；DataTables 載入後<br>就能對既有的 HTML <code>&lt;table&gt;</code> 加上分頁、排序和搜尋  </p>
+<p>參考連結：
+<a href="https://datatables.net/manual/installation">DataTables - Installation</a></p>
+<h2>Google 試算表資料</h2>
+<p>程式使用試算表 ID 和「最新消息」工作表名稱建立 GViz 查詢網址：</p>
+<pre><code class="language-JavaScript">var SHEET_ID = &quot;1GOosTuqGX2kcSTHGDELpyzWyNldirx5spKvO5BNTmwE&quot;;
+var SHEET_NAME_NEWS = &quot;最新消息&quot;;
+
+var baseUrl =
+  &quot;https://docs.google.com/spreadsheets/d/&quot; +
+  SHEET_ID +
+  &quot;/gviz/tq?sheet=&quot; +
+  encodeURIComponent(SHEET_NAME_NEWS);
+</code></pre>
+<p>每筆消息會整理成 <code>id</code>、<code>title</code>、<code>date</code>、<code>content</code>、<code>link</code> 和 <code>img</code> 等欄位<br>再由 JavaScript 動態產生 <code>&lt;tr&gt;</code> 和 <code>&lt;td&gt;</code><br>這樣修改 Google 試算表後，重新整理網站就能顯示新的公告</p>
+<p>參考連結：
+<a href="https://developers.google.com/chart/interactive/docs/querylanguage">Google Visualization API - Query Language</a></p>
+<h2>初始化 DataTable</h2>
+<p>資料列產生完成後，使用 <code>new DataTable()</code> 將 <code>#newsTable</code> 轉成互動式表格：</p>
+<pre><code class="language-JavaScript">newsDataTable = new DataTable(&quot;#newsTable&quot;, {
+  pageLength: 5,
+  lengthMenu: [5, 10, 25, 50],
+  order: [[1, &quot;desc&quot;]],
+  columnDefs: [
+    { orderable: false, targets: [2, 5] }
+  ]
+});
+</code></pre>
+<p><code>pageLength</code> 設定每頁顯示 5 筆資料<br><code>lengthMenu</code> 讓使用者選擇每頁筆數<br><code>order</code> 讓公告日期預設由新到舊排列<br>縮圖和操作按鈕不是適合排序的資料<br>因此使用 <code>columnDefs</code> 停用這兩欄的排序</p>
+<p>參考連結：
+<a href="https://datatables.net/reference/">DataTables - Reference</a></p>
+<h2>搜尋與分頁</h2>
+<p>DataTables 會自動產生搜尋輸入框、分頁按鈕、資料筆數選擇器和目前頁數資訊<br>網站另外保留自訂搜尋欄，將輸入文字交給 DataTables：</p>
+<pre><code class="language-JavaScript">function filterNewsTable() {
+  var query = document.getElementById(&quot;newsSearchInput&quot;).value.trim();
+  newsDataTable.search(query).draw();
+}
+</code></pre>
+<p><code>search()</code> 會設定搜尋關鍵字，<code>draw()</code> 會重新繪製表格<br>不需要自己重新建立所有資料列</p>
+<h2>資料載入與備援</h2>
+<p>網站先使用 Google Visualization API 讀取資料<br>如果 API 查詢失敗，再用 <code>fetch()</code> 讀取 GViz JSON<br>若網路或試算表暫時無法連線，就使用預設的最新消息資料<br>並保留 loading 和錯誤提示，避免頁面只顯示空白表格</p>
+<p>每次重新產生表格前，程式會先呼叫 DataTables 的 <code>destroy()</code>，避免同一個 HTML table 被重複初始化：</p>
+<pre><code class="language-JavaScript">if (newsDataTable) {
+  newsDataTable.destroy();
+  newsDataTable = null;
+}
+</code></pre>
+<p>參考連結：
+<a href="https://developer.mozilla.org/zh-TW/docs/Web/API/Fetch_API">MDN - Fetch API</a></p>
+]]></content>
+        <author>
+            <name>HYJBLOG</name>
+            <uri>https://hyjblog.hyjdevelop.com</uri>
+        </author>
+        <category label="課程心得"/>
+    </entry>
+    <entry>
         <title type="html"><![CDATA[HTML5 WEB APP程式設計第五周心得]]></title>
         <id>https://hyjblog.hyjdevelop.com/blog/HTML_homework/HTMLclass5</id>
         <link href="https://hyjblog.hyjdevelop.com/blog/HTML_homework/HTMLclass5"/>
         <updated>2026-10-21T00:00:00.000Z</updated>
         <summary type="html"><![CDATA[使用 Google Visualization API 串接 Google 試算表，完成商品列表與詳細介紹頁。]]></summary>
         <content type="html"><![CDATA[<h2>作業：使用 Google 試算表 API 製作商品網站</h2>
-<p>網頁：<a href="https://onlineshopwithapi.netlify.app/">精選商品資訊平台</a></p>
-<p>資料放在<a href="https://docs.google.com/spreadsheets/d/1Cw2FuugvCqCOss6yV-76Cy2o7NkgWOVJaDeLGHqcTK0/edit?usp=sharing">Google 試算表</a>，透過 Google Visualization API 讀取資料，製作商品列表頁和商品詳細介紹頁<br>試算表目前有商品編號、名稱、說明、價格和圖片網址等欄位<br>和前幾次把資料直接寫在 JavaScript 陣列裡相比<br>這邊只要修改試算表內容，網頁重新整理後就能取得最新資料，不需要再次修改 HTML</p>
+<p>網站：<a href="https://onlineshopwithapi.netlify.app/">精選商品資訊平台</a></p>
+<p>這次的作業是把商品資料放在<a href="https://docs.google.com/spreadsheets/d/1Cw2FuugvCqCOss6yV-76Cy2o7NkgWOVJaDeLGHqcTK0/edit?usp=sharing">Google 試算表</a><br>再使用 Google Visualization API 讀取資料，製作商品列表頁與商品詳細介紹頁<br>和前幾次直接把資料寫在 JavaScript 陣列裡相比<br>只要修改試算表內容，重新整理網頁就能取得最新資料，不需要再次修改HTML</p>
 <h2>Google 試算表資料格式</h2>
 <p>程式使用試算表 ID 和工作表名稱組合出查詢網址：</p>
 <pre><code class="language-JavaScript">var SHEET_ID = &quot;1Cw2FuugvCqCOss6yV-76Cy2o7NkgWOVJaDeLGHqcTK0&quot;;
@@ -31,7 +400,7 @@ var baseUrl =
   SHEET_ID + &quot;/gviz/tq?sheet=&quot; +
   encodeURIComponent(SHEET_NAME);
 </code></pre>
-<p>資料欄位的順序固定為：</p>
+<p>試算表欄位如下：</p>
 <table>
 <thead>
 <tr>
@@ -60,8 +429,10 @@ var baseUrl =
 <td>商品圖片網址</td>
 </tr>
 </tbody></table>
-<p><code>encodeURIComponent()</code> 可以把工作表名稱轉換成適合放在網址中的格式，避免中文或特殊字元造成查詢錯誤</p>
-<h2>Google Visualization API 與備援讀取</h2>
+<p><code>encodeURIComponent()</code> 可以把工作表名稱轉換成適合放在網址中的格式<br>避免中文或特殊字元造成查詢錯誤  </p>
+<p>參考連結：
+<a href="https://developer.mozilla.org/zh-TW/docs/Web/JavaScript/Reference/Global_Objects/encodeURIComponent">MDN - encodeURIComponent()</a></p>
+<h2>Google Visualization API</h2>
 <p>網站優先使用 <code>google.visualization.Query</code> 查詢試算表：</p>
 <pre><code class="language-JavaScript">var query = new google.visualization.Query(baseUrl);
 query.setQuery(&quot;select *&quot;);
@@ -73,14 +444,11 @@ query.send(function(response) {
   }
 });
 </code></pre>
-<p>如果 Visualization API 查詢失敗，程式會改用 <code>fetch()</code> 讀取 GViz JSON 格式<br>這樣即使 CDN 載入較慢或查詢方式受到瀏覽器限制，仍然有另一種方式可以取得資料</p>
-<p>直接讀取時，回傳內容不是純 JSON，而是包在其他文字裡<br>所以程式先找出第一個 <code>{</code> 和最後一個 <code>}</code>，再使用 <code>JSON.parse()</code> 解析：</p>
-<pre><code class="language-JavaScript">var startIdx = text.indexOf(&quot;{&quot;);
-var endIdx = text.lastIndexOf(&quot;}&quot;) + 1;
-var json = JSON.parse(text.substring(startIdx, endIdx));
-</code></pre>
-<h2>非同步程式與載入狀態</h2>
-<p>讀取試算表需要等待網路回應，所以網頁一開始會顯示 loading spinner<br>等資料解析完成後，再呼叫 <code>renderFilteredCards()</code> 產生商品卡片：</p>
+<p>如果 Visualization API 查詢失敗，程式會改用 <code>fetch()</code> 讀取 GViz JSON<br>直接讀取時，回傳內容可能包在其他文字裡，要先找出 JSON 的範圍，再使用 <code>JSON.parse()</code> 解析</p>
+<p>參考連結：
+<a href="https://developers.google.com/chart/interactive/docs/querylanguage">Google Visualization API - Query Language</a></p>
+<h2>非同步讀取與錯誤處理</h2>
+<p>讀取試算表需要等待網路回應，因此畫面先顯示 loading 狀態<br>資料成功解析後才產生商品卡片<br>如果連線失敗，則在畫面顯示錯誤提示或使用預設資料<br>讓使用者知道目前的狀態，而不是看到空白頁面</p>
 <pre><code class="language-JavaScript">fetch(url)
   .then(function(response) {
     if (!response.ok) throw new Error(&quot;HTTP &quot; + response.status);
@@ -94,30 +462,21 @@ var json = JSON.parse(text.substring(startIdx, endIdx));
     showError(&quot;無法讀取 Google 試算表資料，請稍後再試。&quot;);
   });
 </code></pre>
+<p>參考連結：
+<a href="https://developer.mozilla.org/zh-TW/docs/Web/API/Fetch_API">MDN - Fetch API</a></p>
 <h2>動態產生商品卡片</h2>
-<p>API 回傳的每一列資料會先整理成商品物件，再使用迴圈產生卡片 HTML<br>每張卡片包含圖片、商品編號、名稱、說明、價格和詳細頁連結</p>
-<p>詳細頁的網址會把商品編號放在查詢參數中：</p>
+<p>API 回傳的每一列資料會先整理成商品物件，再使用迴圈產生卡片<br>每張卡片包含圖片、商品編號、名稱、說明、價格和詳細頁連結  </p>
 <pre><code class="language-JavaScript">href = &quot;detail.html?id=&quot; + encodeURIComponent(p.id);
 </code></pre>
-<p>商品編號不是寫死在詳細頁，而是由 <code>URLSearchParams</code> 讀取：</p>
+<p>詳細頁使用 <code>URLSearchParams</code> 取得網址中的商品編號：</p>
 <pre><code class="language-JavaScript">var productId = new URLSearchParams(window.location.search).get(&quot;id&quot;);
 </code></pre>
-<p>同一個 <code>detail.html</code> 就能顯示 P001、P002 或其他商品<br>不用為每件商品建立一個新的 HTML 檔案</p>
-<h2>搜尋功能與資料過濾</h2>
-<p>搜尋框會在 <code>input</code> 事件發生時執行 <code>handleSearch()</code><br>程式將輸入文字轉成小寫並去除前後空白<br>再使用 <code>filter()</code> 比對商品編號、名稱和說明：</p>
-<pre><code class="language-JavaScript">var filtered = allProducts.filter(function(p) {
-  return (
-    p.id.toLowerCase().indexOf(query) !== -1 ||
-    p.name.toLowerCase().indexOf(query) !== -1 ||
-    p.desc.toLowerCase().indexOf(query) !== -1
-  );
-});
-</code></pre>
-<h2>圖片、價格與安全處理</h2>
-<p>價格資料從試算表讀出來時可能包含逗號或其他文字<br>先移除非數字字元，再使用 <code>toLocaleString()</code> 顯示千分位<br>圖片載入失敗時，會改用預設圖片，避免卡片出現破圖  </p>
-<p>商品名稱和說明會被放進 <code>innerHTML</code><br>程式另外使用 <code>escapeHtml()</code> 將 <code>&amp;</code>、<code>&lt;</code>、<code>&gt;</code>、引號等特殊字元轉換  </p>
-<h2>參考資料</h2>
-<p><a href="https://developers.google.com/chart/interactive/docs/querylanguage">Google Visualization API - Query Language</a><br><a href="https://developer.mozilla.org/zh-TW/docs/Web/API/Fetch_API">MDN - Fetch API</a><br><a href="https://developer.mozilla.org/zh-TW/docs/Web/API/URLSearchParams">MDN - URLSearchParams</a><br><a href="https://developer.mozilla.org/zh-TW/docs/Web/JavaScript/Reference/Global_Objects/encodeURIComponent">MDN - encodeURIComponent()</a></p>
+<p>同一個 <code>detail.html</code> 就能依照不同的 <code>id</code> 顯示不同商品<br>不需要為每件商品建立一個新的 HTML 檔案</p>
+<p>參考連結：
+<a href="https://developer.mozilla.org/zh-TW/docs/Web/API/URLSearchParams">MDN - URLSearchParams</a></p>
+<h2>搜尋、價格與圖片處理</h2>
+<p>搜尋框的 <code>input</code> 事件會執行搜尋函式<br>使用 <code>filter()</code> 比對商品編號、名稱和說明<br>只保留符合關鍵字的資料價格資料先移除逗號等非數字字元<br>再使用 <code>toLocaleString()</code> 顯示千分位<br>圖片載入失敗時則改用預設圖片<br>避免畫面出現破圖</p>
+<p>商品文字會被放進 <code>innerHTML</code>，所以程式使用 <code>escapeHtml()</code> 處理特殊字元<br>避免試算表內容直接被當成 HTML 或腳本執行</p>
 ]]></content>
         <author>
             <name>HYJBLOG</name>
@@ -141,7 +500,7 @@ var json = JSON.parse(text.substring(startIdx, endIdx));
 <h2>Happy Birthday</h2>
 <p>好的，就是我的生日哈哈哈哈哈<br>㊗️我生日快樂 ㊗️年底五萬點 ㊗️發大財
 超好笑好像沒什麼好說的<br>寫個願望:<br>希望自己在大學交到更多朋友<br>讀書認真點、少耍廢!!!  </p>
-<p><img src="/images/202609/202609044birthday.webp" alt="生日慶生1"></p>
+<p><img src="/images/202609/20260904birthday.webp" alt="生日慶生1"></p>
 <h2>中秋節烤肉</h2>
 <p>好的中秋節烤肉<br>我烤了三天 整整三天<br>我那時候真是要胖死了  </p>
 <h3>第一攤烤肉</h3>

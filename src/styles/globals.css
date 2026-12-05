@@ -1414,3 +1414,378 @@
     }
   }
 }
+
+/* ==========================================================================
+   Obsidian Canvas 檢視器
+   ========================================================================== */
+.canvas-node {
+  --canvas-card-bg: #ffffff;
+  border-color: #c8c8c8;
+  background-color: var(--canvas-card-bg);
+  color: #1f1f1f;
+}
+
+html.dark .canvas-node {
+  --canvas-card-bg: #1e1e1e;
+  border-color: #4a4a4a;
+  color: #dcddde;
+}
+
+.canvas-node-group {
+  background-color: transparent;
+}
+
+.canvas-node-content {
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.canvas-node-content > :first-child { margin-top: 0; }
+.canvas-node-content > :last-child { margin-bottom: 0; }
+.canvas-node-content h1 { font-size: 1.6em; font-weight: 700; margin: 0.2em 0 0.4em; line-height: 1.25; }
+.canvas-node-content h2 { font-size: 1.35em; font-weight: 700; margin: 0.2em 0 0.35em; line-height: 1.3; }
+.canvas-node-content h3 { font-size: 1.15em; font-weight: 700; margin: 0.2em 0 0.3em; }
+.canvas-node-content h4,
+.canvas-node-content h5,
+.canvas-node-content h6 { font-weight: 600; margin: 0.2em 0 0.3em; }
+.canvas-node-content p { margin: 0.35em 0; }
+.canvas-node-content em { opacity: 0.7; }
+.canvas-node-content ul { list-style: disc; padding-left: 1.3em; margin: 0.3em 0; }
+.canvas-node-content ol { list-style: decimal; padding-left: 1.3em; margin: 0.3em 0; }
+.canvas-node-content ul ul { list-style: circle; }
+.canvas-node-content li { margin: 0.1em 0; }
+.canvas-node-content a { color: #7c5cdb; text-decoration: none; }
+.canvas-node-content a:hover { text-decoration: underline; }
+html.dark .canvas-node-content a { color: #a88bfa; }
+.canvas-node-content code { font-size: 0.9em; padding: 0.1em 0.3em; border-radius: 4px; background: rgba(127, 127, 127, 0.15); }
+.canvas-node-content blockquote { border-left: 3px solid rgba(127, 127, 127, 0.4); padding-left: 0.8em; margin: 0.4em 0; }
+.canvas-node-content table { border-collapse: collapse; margin: 0.4em 0; }
+.canvas-node-content th,
+.canvas-node-content td { border: 1px solid rgba(127, 127, 127, 0.35); padding: 0.2em 0.5em; }
+
+/* ==========================================================================
+   Obsidian 筆記庫（/vault）
+   放在 components layer，Tailwind 的 hidden / xl:flex 等工具類別才能覆蓋
+   ========================================================================== */
+@layer components {
+  .vault {
+    --vault-bg: #ffffff;
+    --vault-bg-secondary: #f6f6f6;
+    --vault-border: #e3e3e3;
+    --vault-text: #222222;
+    --vault-muted: #5c5c5c;
+    --vault-faint: #ababab;
+    --vault-hover: rgba(0, 0, 0, 0.06);
+    --vault-active: rgba(0, 0, 0, 0.09);
+    --vault-accent: #8a5cf5;
+    --vault-link: #705dcf;
+    --vault-tag-bg: rgba(138, 92, 245, 0.1);
+    --vault-code-bg: #f5f5f5;
+    background: var(--vault-bg);
+    color: var(--vault-text);
+    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  }
+
+  html.dark .vault {
+    --vault-bg: #1e1e1e;
+    --vault-bg-secondary: #262626;
+    --vault-border: #363636;
+    --vault-text: #dadada;
+    --vault-muted: #b3b3b3;
+    --vault-faint: #666666;
+    --vault-hover: rgba(255, 255, 255, 0.07);
+    --vault-active: rgba(255, 255, 255, 0.11);
+    --vault-accent: #a68af9;
+    --vault-link: #a88bfa;
+    --vault-tag-bg: rgba(168, 139, 250, 0.15);
+    --vault-code-bg: #2a2a2a;
+  }
+
+  .vault-muted { color: var(--vault-muted); }
+
+  /* ---- 左側檔案總管 ---- */
+  .vault-sidebar-wrap {
+    background: var(--vault-bg-secondary);
+    border-right: 1px solid var(--vault-border);
+  }
+  .vault-sidebar-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--vault-text);
+    padding: 2px 6px;
+  }
+  .vault-icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    color: var(--vault-muted);
+  }
+  .vault-icon-button:hover { background: var(--vault-hover); color: var(--vault-text); }
+
+  .vault-search {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--vault-border);
+    background: var(--vault-bg);
+    color: var(--vault-muted);
+  }
+  .vault-search:focus-within { border-color: var(--vault-accent); }
+  .vault-search input {
+    width: 100%;
+    background: transparent;
+    outline: none;
+    font-size: 0.85rem;
+    color: var(--vault-text);
+  }
+
+  .vault-tree { font-size: 0.875rem; padding: 0 6px; }
+  .vault-tree .vault-tree { padding: 0; }
+  .vault-tree-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 28px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    color: var(--vault-muted);
+    text-align: left;
+    line-height: 1.35;
+  }
+  .vault-tree-item:hover { background: var(--vault-hover); color: var(--vault-text); }
+  .vault-tree-item.is-active { background: var(--vault-active); color: var(--vault-text); font-weight: 500; }
+  .vault-tree-folder { color: var(--vault-text); }
+  .vault-tree-chevron { flex-shrink: 0; color: var(--vault-faint); transition: transform 0.15s ease; }
+  .vault-tree-guide {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--vault-border);
+    pointer-events: none;
+  }
+  .vault-tree-badge {
+    flex-shrink: 0;
+    margin-left: auto;
+    padding: 0 4px;
+    border-radius: 3px;
+    background: var(--vault-hover);
+    color: var(--vault-muted);
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+  }
+
+  /* ---- 中間檢視區 ---- */
+  .vault-main { background: var(--vault-bg); }
+  .vault-view-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    height: 40px;
+    padding: 0 8px;
+    border-bottom: 1px solid var(--vault-border);
+    flex-shrink: 0;
+  }
+  .vault-breadcrumb {
+    min-width: 0;
+    flex: 1;
+    text-align: center;
+    font-size: 0.85rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .vault-breadcrumb-current { color: var(--vault-text); }
+
+  .vault-inline-title {
+    font-size: 2.1rem;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    margin-bottom: 1rem;
+    overflow-wrap: anywhere;
+  }
+
+  /* ---- 屬性 ---- */
+  .vault-properties {
+    margin-bottom: 1.75rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--vault-border);
+    font-size: 0.875rem;
+  }
+  .vault-properties-heading { font-weight: 600; margin-bottom: 0.4rem; color: var(--vault-text); }
+  .vault-property { display: flex; align-items: flex-start; gap: 8px; padding: 4px 0; }
+  .vault-property-key {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 110px;
+    flex-shrink: 0;
+    color: var(--vault-muted);
+    padding-top: 2px;
+  }
+  .vault-property-value { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+  .vault-tag {
+    display: inline-block;
+    padding: 1px 9px;
+    border-radius: 999px;
+    background: var(--vault-tag-bg);
+    color: var(--vault-accent);
+    font-size: 0.8rem;
+  }
+
+  /* ---- Markdown 內文（Obsidian 預設主題的比例） ---- */
+  .vault-markdown {
+    font-size: 16px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+  .vault-markdown > :first-child { margin-top: 0; }
+  .vault-markdown h1, .vault-markdown h2, .vault-markdown h3,
+  .vault-markdown h4, .vault-markdown h5, .vault-markdown h6 {
+    font-weight: 700;
+    line-height: 1.3;
+    margin: 1.6em 0 0.55em;
+    scroll-margin-top: 16px;
+  }
+  .vault-markdown h1 { font-size: 1.802em; }
+  .vault-markdown h2 { font-size: 1.602em; }
+  .vault-markdown h3 { font-size: 1.424em; }
+  .vault-markdown h4 { font-size: 1.266em; }
+  .vault-markdown h5 { font-size: 1.125em; }
+  .vault-markdown h6 { font-size: 1em; }
+  .vault-markdown p { margin: 0.75em 0; }
+  .vault-markdown a { color: var(--vault-link); text-decoration: none; }
+  .vault-markdown a:hover { text-decoration: underline; }
+  .vault-markdown strong { font-weight: 700; }
+  .vault-markdown em { font-style: italic; }
+  .vault-markdown ul, .vault-markdown ol { margin: 0.5em 0; padding-left: 1.6em; }
+  .vault-markdown ul { list-style: disc; }
+  .vault-markdown ul ul { list-style: circle; }
+  .vault-markdown ul ul ul { list-style: square; }
+  .vault-markdown ol { list-style: decimal; }
+  .vault-markdown li { margin: 0.2em 0; }
+  .vault-markdown li::marker { color: var(--vault-faint); }
+  .vault-markdown blockquote {
+    margin: 1em 0;
+    padding: 0.1em 0 0.1em 1em;
+    border-left: 3px solid var(--vault-accent);
+    color: var(--vault-text);
+  }
+  .vault-markdown hr { border: 0; border-top: 1px solid var(--vault-border); margin: 2em 0; }
+  .vault-markdown code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.875em;
+    padding: 0.1em 0.3em;
+    border-radius: 4px;
+    background: var(--vault-code-bg);
+    color: #e0457b;
+  }
+  html.dark .vault-markdown code { color: #f38ba8; }
+  .vault-markdown pre code { color: inherit; background: transparent; padding: 0; }
+  .vault-markdown .code-block { position: relative; margin: 1em 0; }
+  .vault-markdown pre {
+    padding: 0.9em 1em;
+    border-radius: 6px;
+    background: var(--vault-code-bg);
+    overflow-x: auto;
+  }
+  .vault-markdown .code-copy-button { display: none; }
+  .vault-markdown table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    margin: 1em 0;
+    font-size: 0.925em;
+  }
+  .vault-markdown th, .vault-markdown td {
+    border: 1px solid var(--vault-border);
+    padding: 0.4em 0.75em;
+    text-align: left;
+    vertical-align: top;
+  }
+  .vault-markdown th { font-weight: 600; background: var(--vault-bg-secondary); }
+  .vault-markdown img { max-width: 100%; border-radius: 4px; }
+
+  /* ---- 反向連結與大綱 ---- */
+  .vault-right-panel {
+    background: var(--vault-bg-secondary);
+    border-left: 1px solid var(--vault-border);
+  }
+  .vault-panel-tabs {
+    display: flex;
+    gap: 2px;
+    height: 40px;
+    align-items: center;
+    padding: 0 8px;
+    border-bottom: 1px solid var(--vault-border);
+  }
+  .vault-panel-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    color: var(--vault-muted);
+  }
+  .vault-panel-tab:hover { background: var(--vault-hover); color: var(--vault-text); }
+  .vault-panel-tab[aria-selected="true"] { background: var(--vault-active); color: var(--vault-text); }
+  .vault-panel-heading {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-bottom: 0.6rem;
+    color: var(--vault-muted);
+  }
+  .vault-inline-backlinks {
+    margin-top: 3rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--vault-border);
+  }
+  .vault-backlink {
+    display: block;
+    padding: 6px 8px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+  }
+  .vault-backlink:hover { background: var(--vault-hover); }
+  .vault-backlink-title { display: block; font-weight: 500; color: var(--vault-text); }
+  .vault-backlink-snippet {
+    display: block;
+    margin-top: 4px;
+    padding: 4px 6px;
+    border-radius: 4px;
+    background: var(--vault-bg);
+    color: var(--vault-muted);
+    font-size: 0.78rem;
+    line-height: 1.45;
+  }
+  .vault-outline-item {
+    display: block;
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-size: 0.85rem;
+    color: var(--vault-muted);
+    line-height: 1.4;
+  }
+  .vault-outline-item:hover { background: var(--vault-hover); color: var(--vault-text); }
+}
+
+/* 筆記庫是全螢幕介面（像 Obsidian），不顯示頁尾 */
+body:has(.vault) footer {
+  display: none;
+}
