@@ -73,6 +73,7 @@ export default function AboutClient() {
             { name: 'BPCEI Joint Training Camp for Four Schools – 2nd Place in IT Group', year: '2024' },
             { name: '10th NCKU High School Programming Competition', year: '2024' },
             { name: 'Chiayi High School Information Skills Selection – 10th Place', year: '2025' },
+            { name: '2026 NCHU Hsing Programming Contest – Advanced Division Gold Medal', year: '2026' },
           ],
         },
         {
@@ -97,6 +98,7 @@ export default function AboutClient() {
             { name: 'BPCEI 四校學生聯合學科能力培訓營－資訊組第二名', year: '2024' },
             { name: '第十屆成大高中生程式競賽', year: '2024' },
             { name: '嘉義高中資訊學科能力競賽選拔賽－第 10 名', year: '2025' },
+            { name: '2026 興程式競賽－進階組金牌', year: '2026' },
           ],
         },
         {
@@ -135,6 +137,7 @@ export default function AboutClient() {
         ['Screenwriting, Producing, and Editing', '2026', '79th Chiayi High School Graduation Song', 'Chiayi High School 79th Graduation Song “Not Yet Finished” Official Music', 'https://www.youtube.com/watch?v=PskDmFLpdhQ'],
         ['Video and Lighting', '2026', '79th Chiayi High School Graduation Ceremony'],
         ['Teaching Assistant', '2026', '115th Year Community Welfare Flagship Project – Summer Reading Camp'],
+        ['Director of Technology', '2027', '2027 NCHU Film Festival — independently designed and developed the official website', 'nchufilmfestival.ripple.hyjdevelop.com', 'https://nchufilmfestival.ripple.hyjdevelop.com'],
       ]
     : [
         ['機動組', '2024', '嘉義高中聖誕晚會'],
@@ -144,6 +147,7 @@ export default function AboutClient() {
         ['編劇、監製與剪輯', '2026', '第 79 屆嘉義高中畢業歌', '嘉義高中第 79 屆畢業歌《未完待旭》Official Music', 'https://www.youtube.com/watch?v=PskDmFLpdhQ'],
         ['視訊及燈光', '2026', '嘉義高中第 79 屆畢業典禮'],
         ['助教', '2026', '嘉義縣 115 年度福利化社區旗艦型計畫－暑期兒童陪讀營'],
+        ['科技部部長', '2027', '2027 中興大學電影節－官方網站獨立設計與開發', 'nchufilmfestival.ripple.hyjdevelop.com', 'https://nchufilmfestival.ripple.hyjdevelop.com'],
       ];
 
   const communityData = isEnglish
