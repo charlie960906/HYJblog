@@ -5,7 +5,7 @@ description: "期末作品「浪浪回家 Stray Home」：整合 DaisyUI 卡片�
 tags: ["課程心得"]
 marp: true
 category: HTML5課程心得
-image: /images/HTML_期末作業/浪浪回家.webp
+image: /images/HTML_report/stray-home.webp
 published: true
 showInHomePage: false
 ---
@@ -441,7 +441,7 @@ for (;;) {
 - 金鑰無效時自動清除，請使用者重新輸入
 - AI 回覆區塊加上 `data-no-i18n`，切換英文時不會被網站的翻譯字典改掉
 
-![AI智慧問答](/images/HTML_期末報告/AI智慧問答.webp)
+![AI智慧問答](/images/HTML_report/ai-assistant.webp)
 
 ### 走失黃金 72 小時倒數
 
@@ -466,7 +466,7 @@ export function getGolden72Status(item, now = Date.now()) {
 整頁只用一個 `setInterval` 每秒更新所有倒數元素，不是每張卡片各開一個計時器  
 進入下一個階段時，會重新產生面板，建議行動就會跟著換
 
-![走失倒數](/images/HTML_期末報告/走失倒數.webp)
+![走失倒數](/images/HTML_report/missing-pet-countdown.webp)
 
 ### 中英文切換
 
@@ -542,9 +542,9 @@ AI 回覆是 Gemini 產生的內容，被字典換掉部分中文會變得前後
 ### 第一階段：主題與需求規劃
 
 我先決定主題是流浪動物，然後我下promt給ChatGPT請他幫我規劃
-![chatgpt對話1](/images/HTML_期末報告/chatgpt1.webp)
-![chatgpt對話2](/images/HTML_期末報告/chatgpt2.webp)
-![chatgpt對話3](/images/HTML_期末報告/chatgpt3.webp)
+![chatgpt對話1](/images/HTML_report/chatgpt1.webp)
+![chatgpt對話2](/images/HTML_report/chatgpt2.webp)
+![chatgpt對話3](/images/HTML_report/chatgpt3.webp)
 
 最後寫成一份完整的需求說明給 Google AI Studio
 [給google_Ai_Studio說明書](/post/HTML_homework/浪浪回家_Stray_Home.pdf)
@@ -552,4 +552,4 @@ AI 回覆是 Gemini 產生的內容，被字典換掉部分中文會變得前後
 ### 第二階段：建立基本網站
 
 我先請ai根據需求書完成一個基本網站
-![Aistudio對話1](/images/HTML_期末報告/aistudio1.webp)
+![Aistudio對話1](/images/HTML_report/aistudio1.webp)
