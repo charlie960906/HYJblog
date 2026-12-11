@@ -1,7 +1,7 @@
 ---
 title: HTML5 WEB APP程式設計期末作業
 date: "2026-12-10"
-description: "期末作品「浪浪回家 Stray Home」：整合 DaisyUI 卡片、Google Sheets 讀寫、Chart.js、DataTables、新文易數 API、Google Maps 與 Mapbox 的流浪動物公益平台。"
+description: "期末作品「浪浪回家 Stray Home」：整合 DaisyUI 卡片、Google Sheets 讀寫、Chart.js、DataTables、新文易數 API、Google Maps 與 Mapbox 的流浪動物資訊平台。"
 tags: ["課程心得"]
 marp: true
 category: HTML5課程心得
@@ -12,9 +12,9 @@ showInHomePage: false
 
 ## 期末作品：浪浪回家 Stray Home
 
-網站：[浪浪回家 Stray Home](https://strayanimalsreport.netlify.app/)
+網站：[浪浪回家 Stray Home](https://strayanimalsreport.pages.dev/)
 
-台灣流浪動物公益平台  
+台灣流浪動物資訊平台  
 民眾可以通報路上發現的流浪狗貓、刊登走失寵物、查詢政府待認養動物、尋找附近的公立收容所  
 並透過統計圖表與新聞推廣動物保護
 
@@ -25,22 +25,30 @@ showInHomePage: false
 | 主題 | 流浪動物通報、走失協尋與認養資訊 |
 | 目標使用者 | 路上看到流浪動物的民眾、寵物走失的飼主、想認養毛孩的人 |
 | 設計目的 | 把「發現 → 通報 → 收容 → 認養／回家」需要的資訊集中在同一個網站 |
-| 技術 | 純 HTML＋CDN（Tailwind CSS、DaisyUI、Chart.js、DataTables、Mapbox GL JS），部署在 Netlify |
-| 資料來源 | 4 份 Google 試算表、2 份 Google 表單、新文易數 API、Mapbox、Open-Meteo 天氣 |
+| 技術 | HTML＋CDN（Tailwind CSS、DaisyUI、Chart.js、DataTables、Mapbox GL JS），部署在 Cloudflare Pages |
+| 資料來源 | 4 份 Google 試算表、2 份 Google 表單、新文易數 API、Mapbox、Open-Meteo 天氣、使用者自己的Google Gemini API（AI 問答） |
+
+![首頁](/images/HTML_期末作業/首頁.webp)
 
 ---
 
 ## 網站頁面一覽
 
-| 分類 | 頁面 |
+| 頁面名 | 功能 |
 | --- | --- |
-| 首頁 | `index.html`：最新 6 筆通報、緣分推薦轉盤、最新 5 則新聞、《十二夜》影片 |
-| 找毛孩 | `adopt.html` 政府待領養、`pet.html` 動物詳細頁、`favorites.html` 我的收藏 |
-| 收容所 | `shelters.html` 收容所列表與參訪路線、`shelter.html` 收容所詳細頁（含天氣） |
-| 通報與協尋 | `report-found.html` 通報發現、`report-lost.html` 刊登走失、`reports.html` 全部通報、`poster.html` 協尋海報 |
-| 地圖 | `map.html` 收容所＋發現通報＋走失協尋三圖層地圖 |
-| 統計與資訊 | `stats.html` 政府收容統計、`stats-reports.html` 本站通報統計、`news.html` 最新消息、`timeline.html` 零撲殺時間軸、`adopt-guide.html` 領養小幫手 |
-| 其他 | `404.html` 找不到頁面、`offline.html` 離線頁 |
+| 首頁 | `index.html`：最新通報、緣分推薦轉盤、最新動物相關新聞、YT《十二夜》嵌入影片 |
+| 探索地圖 | `map.html`：收容所＋發現通報＋走失協尋三圖層地圖、定位目前位置、地圖檢視以及列表顯示 |
+| 待領養 | `adopt.html` 政府待領養動物、`pet.html` 動物詳細頁 |
+| 收容所 | `shelters.html` 全台公立收容所列表與參訪路線安排、`shelter.html` 收容所詳細頁（含後三天天氣預報） |
+| 通報與協尋 | `reports.html` 全部通報、`report-found.html` 通報路上發現、`report-lost.html` 刊登走失寵物（兩張表單在同一頁切換）、`poster.html` 協尋海報QRcode生成功能 |
+| 統計與資訊（下拉選單） | `stats.html` 政府收容統計、`stats-reports.html` 本站通報統計、`news.html` 最新消息、`timeline.html` 零撲殺時間軸、`adopt-guide.html` 領養小幫手(互動問答與計算工具) |
+| 我的收藏（右上愛心） | `favorites.html`：收藏的動物清單，愛心上有數量徽章 |
+| 通報與刊登（右上按鈕） | 直接開啟 `report-found.html` 通報表單 |
+| 其他 | `404.html` 找不到頁面 |
+| 全站 | 右下角「AI 小幫手」浮動視窗，每一頁都可以開啟 |
+
+導覽列：首頁、探索地圖、待領養、收容所、通報與協尋、「統計與資訊」下拉選單；右側有我的收藏（數量徽章）、中英切換、深淺色切換、「通報與刊登」按鈕  
+手機版改成漢堡選單，選單浮在內容上方，點選單外的地方就會收起
 
 ---
 
@@ -49,20 +57,18 @@ showInHomePage: false
 | 試算表 | 欄位 | 用途 |
 | --- | --- | --- |
 | [通報發現](https://docs.google.com/spreadsheets/d/1zKJpmXdVl8YFt6BjkQ90mnlZ15DAgOM_nRq55QhcoGk/edit?usp=sharing) | 時間戳記、動物種類、日期、縣市、地點、特徵、照片、聯絡方式 | 網站表單寫入；首頁卡片、地圖、統計讀取 |
-| [刊登走失](https://docs.google.com/spreadsheets/d/1qEG4NcHBORJl2DIu87a8dPerZVy0l5bXwkJ_K56AGdk/edit?usp=sharing) | 時間戳記、名字、動物種類、日期、縣市、地點、特徵、照片、聯絡方式 | 同上 |
+| [刊登走失](https://docs.google.com/spreadsheets/d/1qEG4NcHBORJl2DIu87a8dPerZVy0l5bXwkJ_K56AGdk/edit?usp=sharing) | 時間戳記、名字、動物種類、日期、縣市、地點、特徵、照片、聯絡方式 | 網站表單寫入；首頁卡片、地圖、統計讀取 |
 | [全台公立收容所](https://docs.google.com/spreadsheets/d/1Hgy_sRuPIFk9hwgmYChrGkO5Np4VqeefqLIc3Egp0vg/edit?usp=sharing) | ShelterName、CityName、Address、Phone、OpenTime、Lon、Lat | 收容所列表、地圖 |
 | [全國收容公告](https://docs.google.com/spreadsheets/d/1MEEE8IEvKY4LxBwdAUADl74P5Qqwzb0TCGI7emQef9s/edit?usp=sharing) | 收容編號、收容所、動物類別、品種、性別、毛色、絕育、入所日期、入所天數、是否開放認養、照片網址 | 待領養卡片、政府收容統計 |
 
-試算表都設定為「知道連結的人可以檢視」，網站才能讀取
-
 ---
 
-## 六項必做功能對照
+## 六項必做功能
 
-| 必做功能 | 在網站哪裡 | 怎麼操作 |
+| 必做功能 | 在網站哪裡 | 操作方式 |
 | --- | --- | --- |
 | 1. 卡片列表與詳細頁 | `adopt.html` 待領養、`shelters.html` 收容所、`reports.html` 全部通報 | 點任一張卡片 → 進入 `pet.html` 或 `shelter.html` 詳細頁 |
-| 2. Google Sheets 讀取、查詢與圖表 | `stats.html` 政府收容統計、`stats-reports.html` 本站通報統計 | 切換「全部／僅開放認養」與縣市篩選，6＋4 張圖表即時重算 |
+| 2. Google Sheets 讀取、查詢與圖表 | `stats.html` 政府收容統計、`stats-reports.html` 本站通報統計 | 切換「全部／僅開放認養」與縣市篩選，10 張圖表統計 |
 | 3. 自製表單寫入 Google Sheets | `report-found.html` 通報發現、`report-lost.html` 刊登走失 | 填寫後送出，資料新增到試算表，畫面顯示成功或失敗訊息 |
 | 4. DataTables 最新消息 | `news.html` | 搜尋、點欄位排序、切換每頁筆數、換頁 |
 | 5. 新文易數 API | `news.html` 表格、首頁最新 5 則新聞 | 自動抓取「動保」「流浪動物」「認養」新聞 |
@@ -72,12 +78,17 @@ showInHomePage: false
 
 ## 1. 卡片式列表與詳細頁
 
+[待領養卡片](https://strayanimalsreport.pages.dev/adopt.html)  
+[收容所領養詳情頁](https://strayanimalsreport.pages.dev/pet.html?source=gov&id=AAAGG1151209003)  
+[發現通報詳情頁](https://strayanimalsreport.pages.dev/pet.html?source=found&id=found-1)  
+[走失協尋詳情頁](https://strayanimalsreport.pages.dev/pet.html?source=lost&id=lost-1)  
+
 待領養頁讀取「全國收容公告」，只保留**開放認養**的動物，用 DaisyUI 的 `card` 產生卡片  
 卡片顯示照片、品種、性別、縣市、入所天數  
 提供類別、性別、縣市、收容所篩選，關鍵字搜尋，「最新入所／等待最久」排序與分頁
 
 點卡片後網址會帶上 `source` 和 `id`  
-詳細頁用 `URLSearchParams` 讀取參數，再從**同一份資料**找出那一筆，所以列表和詳細頁的內容一定一致
+詳細頁用 `URLSearchParams` 讀取參數，讓資料保證一樣
 
 ```JavaScript
 const params = new URLSearchParams(window.location.search);
@@ -87,8 +98,13 @@ const id = params.get('id') || '';
 
 同一個 `pet.html` 依 `source` 顯示三種內容：
 - `gov`：政府待認養，顯示收容編號、品種、毛色、絕育、進所原因，以及收容所地址、電話、地圖
-- `found`：民眾發現通報，顯示日期、地點、特徵、地圖
-- `lost`：走失協尋，另外可以「製作協尋海報」
+- `found`：民眾發現通報，顯示日期、地點、特徵、聯絡方式、地圖
+- `lost`：走失協尋，另外有「走失黃金 72 小時」倒數面板，並可以「製作協尋海報」
+
+民眾通報的聯絡方式會公開在詳細頁，方便看到的人直接聯絡：  
+Email 做成 `mailto:`、電話做成 `tel:` 連結，手機上點一下就能寄信或撥號；其他內容（例如 LINE ID）照原文顯示  
+表單上也有提醒「聯絡方式會公開顯示」，讓填寫的人事先知道
+
 
 參考連結：
 [DaisyUI - Card](https://daisyui.com/components/card/)
@@ -98,9 +114,14 @@ const id = params.get('id') || '';
 
 ## 2. Google Sheets 讀取、查詢與視覺化
 
+[政府待領養動物](https://strayanimalsreport.pages.dev/adopt.html)  
+[尋找鄰近的公立收容所](https://strayanimalsreport.pages.dev/shelters.html)  
+[政府收容統計](https://strayanimalsreport.pages.dev/stats.html)  
+[本站通報統計](https://strayanimalsreport.pages.dev/stats-reports.html)  
+
 ### 讀取：gviz JSON
 
-和第 5 週一樣使用 Google Visualization 的 `gviz/tq` 介面  
+使用 Google Visualization 的 `gviz/tq` 介面  
 回傳內容外面包了一層 JavaScript，要先找出第一個 `{` 和最後一個 `}` 再 `JSON.parse()`
 
 ```JavaScript
@@ -112,22 +133,6 @@ function parseGvizResponse(text) {
   return json.table;   // cols = 欄位名稱、rows = 每一列資料
 }
 ```
-
-由表單寫入的試算表，gviz 有時會把**標題列當成第一筆資料**  
-所以程式會檢查第一格是不是「時間戳記」，是的話就改用第一列當欄位名稱
-
-### 快取與錯誤處理
-
-讀取結果存在記憶體與瀏覽器的 IndexedDB，避免每換一頁就重新讀一次：
-
-| 資料 | 快取時間 |
-| --- | --- |
-| 發現通報、走失協尋 | 3 分鐘 |
-| 新聞 | 10 分鐘 |
-| 收容所、全國收容公告 | 15 分鐘 |
-
-頁面上的「重新整理」可以強制重讀  
-讀取失敗時顯示錯誤訊息和重試按鈕，**不會顯示假資料**
 
 ### 查詢與統計
 
@@ -157,7 +162,7 @@ renderDoughnutChart('chart-gov-type', {
 | 本站通報統計 `stats-reports.html` | 發現與走失數量、狗貓比例、縣市分布、每月趨勢 |
 
 政府資料和民眾通報**分開統計**，避免兩種不同性質的資料混在一起  
-政府收容統計上方另有 KPI：總筆數、開放認養數、平均入所天數、涵蓋縣市數  
+政府收容統計上方另有總筆數、開放認養數、平均入所天數、涵蓋縣市數  
 切換黑夜模式時，圖表的文字與格線顏色會跟著更新
 
 參考連結：
@@ -165,11 +170,13 @@ renderDoughnutChart('chart-gov-type', {
 [Chart.js - Getting Started](https://www.chartjs.org/docs/latest/getting-started/)
 
 ---
-
 ## 3. 自製表單寫入 Google Sheets
 
-「通報發現」和「刊登走失」都是網站自己的 DaisyUI 表單，**不是嵌入 Google 表單**  
-送出時用 `fetch()` 把資料 POST 到 Google 表單的 `formResponse`，Google 表單再自動寫進試算表  
+[通報路上發現的浪浪](https://strayanimalsreport.pages.dev/report-found.html)  
+[刊登走失寵物協尋](https://strayanimalsreport.pages.dev/report-lost.html)  
+
+「通報發現」和「刊登走失」使用 DaisyUI 表單
+送出時用 `fetch()` 把資料 POST 到 Google 表單的 `formResponse`，Google 表單再傳入到試算表  
 每個欄位對應的 `entry.xxxx` 編號集中寫在 `config.js`
 
 ```JavaScript
@@ -193,6 +200,7 @@ if (!animalType) errors.push('請選擇動物種類');
 if (!location || location.length < 2) errors.push('請填寫發現地點或地標');
 if (!features || features.length < 4) errors.push('請描述外觀特徵或現場狀況（至少 4 個字）');
 if (photo && !/^https?:\/\/.+/i.test(photo)) errors.push('照片網址需為 http:// 或 https:// 開頭');
+if (!contact || contact.length < 4) errors.push('請填寫聯絡方式（會公開顯示在通報頁面）');
 ```
 
 - 日期、縣市、聯絡方式也都會檢查；有錯誤時用紅色 `alert` 列出所有錯誤，不會送出
@@ -203,16 +211,37 @@ if (photo && !/^https?:\/\/.+/i.test(photo)) errors.push('照片網址需為 htt
 ### `no-cors` 的限制
 
 `mode: 'no-cors'` **看不到 Google 的回應內容**  
-所以「成功」只代表請求已經送出，實際是否寫入要到試算表確認（截圖附上試算表新增的那一列）
+「成功」只代表請求已經送出，實際有沒有成功寫入還是要到試算表確認
+
+### 兩張表單在同一頁切換
+
+「通報發現」和「刊登走失」右上角有切換鈕，切換時**不會整頁重新載入**：
+1. 第一次切換時，用 `fetch()` 抓另一頁的 HTML，再用 `DOMParser` 取出它的表單區塊放進目前頁面
+2. 之後只切換顯示哪一張表單
+3. 用 `history.pushState()` 更新網址，所以重新整理、分享網址、上一頁／下一頁都正常
+
+```JavaScript
+const doc = new DOMParser().parseFromString(html, 'text/html');
+const card = doc.querySelector(`[data-report-card="${type}"]`);
+current.card.after(document.importNode(card, true));   // 放進目前頁面
+history.pushState({ reportType: type }, '', PANELS[type].href);
+```
+
+頁面閒置時會先預載另一張表單，所以第一次切換也是瞬間完成；如果抓取失敗（例如離線）就改用一般換頁  
+兩個 HTML 檔仍然保留，直接打開 `report-lost.html` 一樣能用
 
 參考連結：
 [MDN - Fetch API](https://developer.mozilla.org/zh-TW/docs/Web/API/Fetch_API)
+[MDN - DOMParser](https://developer.mozilla.org/zh-TW/docs/Web/API/DOMParser)
+[MDN - History.pushState()](https://developer.mozilla.org/zh-TW/docs/Web/API/History/pushState)
 [MDN - URLSearchParams](https://developer.mozilla.org/zh-TW/docs/Web/API/URLSearchParams)
 [DaisyUI - Alert](https://daisyui.com/components/alert/)
 
 ---
 
 ## 4. DataTables 最新消息表格
+
+[動保最新消息](https://strayanimalsreport.pages.dev/news.html)  
 
 `news.html` 把新文易數 API 抓到的新聞放進 `<table>`，再用 DataTables 加上搜尋、排序和分頁  
 欄位包含發布時間、媒體來源、標題與摘要、相關標籤、原文連結  
@@ -240,6 +269,8 @@ dataTableInstance = new DataTable('#news-datatable', {
 ---
 
 ## 5. 新文易數 API
+
+[動保最新消息](https://strayanimalsreport.pages.dev/news.html)  
 
 用三個和主題相關的查詢，分別抓「動保」「流浪動物」關鍵字和「認養」標籤的新聞：
 
@@ -311,11 +342,13 @@ if (lon < 117.5 || lon > 123.5 || lat < 21.0 || lat > 26.8) {
 }
 ```
 
-民眾通報通常只有「縣市＋地點」文字，沒有經緯度  
-程式用 Mapbox Geocoding 把地址轉成座標，同一個地址只查一次並存起來  
+民眾通報通常只會有「縣市＋地點」文字，沒有經緯度  
+所以我請AI設計程式用 Mapbox Geocoding 把地址轉成座標，同一個地址只查一次並存起來  
 查不到時退回縣市中心，並標示為「大概位置」
 
 ### 列表／地圖切換
+
+[全台浪浪與收容所地圖](https://strayanimalsreport.pages.dev/map.html)  
 
 ```JavaScript
 function setViewMode(mode) {
@@ -341,105 +374,182 @@ function setViewMode(mode) {
 
 | 加值功能 | 實作內容 | 位置 |
 | --- | --- | --- |
-| 隨機推薦 | 「緣分推薦轉盤」從開放認養動物中隨機抽 6 隻，停下後顯示選中毛孩的卡片（延伸第 2 週的轉盤） | 首頁 |
-| YouTube 影片 | 嵌入公益紀錄片《十二夜》完整版與預告，可切換 | 首頁 |
-| 互動問答 | 5 題毛孩配對測驗，算出適合的毛孩類型，並直接帶到待領養頁篩選 | `adopt-guide.html` |
-| 互動計算工具 | 養寵物花費試算：體型、照護等級、保險、美容、緊急醫療預備金，算出每月／每年花費與明細 | `adopt-guide.html` |
-| 時間軸 | 「發現到回家」五個救援階段，以及台灣零撲殺政策發展 | `timeline.html` |
-| 統計儀表板 | 政府收容 6 張圖＋本站通報 4 張圖＋KPI | `stats.html`、`stats-reports.html` |
-| 行程規劃 | 把多間收容所加入參訪路線，用最近鄰居法排序，一鍵開啟 Google Maps 多點路線 | `shelters.html` |
-| 天氣資訊 | Open-Meteo（免金鑰）顯示收容所當地天氣與未來預報，並給參訪提醒 | `shelter.html` |
-| QR Code | 走失協尋 A4 海報，含照片、特徵與 QR Code，可列印或存成 PDF | `poster.html` |
-| 多語言切換 | 中英文介面切換；民眾用英文填的地點和特徵會自動翻成中文，並保留英文原文 | 導覽列 |
-| 我的收藏與分享 | 收藏存在自己的瀏覽器，可把收藏清單整理成文字分享給家人 | `favorites.html` |
-| 其他 | 黑夜模式、PWA 加到主畫面與離線頁、骨架畫面、回到頂部、404 頁 | 全站 |
+| 隨機推薦 | 「緣分推薦轉盤」從開放認養動物中隨機抽 6 隻，停下後顯示選中毛孩的卡片 | [首頁](https://strayanimalsreport.pages.dev/index.html) |
+| YouTube 影片 | 嵌入公益紀錄片《十二夜》完整版與預告，可切換 | [首頁](https://strayanimalsreport.pages.dev/index.html) |
+| 互動問答 | 5 題毛孩配對測驗，算出適合的毛孩類型，並直接帶到待領養頁篩選 | [毛孩生活型態配對測驗](https://strayanimalsreport.pages.dev/adopt-guide.html)  |
+| 互動計算工具 | 養寵物花費試算：體型、照護等級、保險、美容、緊急醫療預備金，算出每月／每年花費與明細 | [每月及每年養寵物花費試算](https://strayanimalsreport.pages.dev/adopt-guide.html) |
+| 時間軸 | 「發現到回家」五個救援階段，以及台灣零撲殺政策發展 | [從路邊發現到回家與台灣零撲殺政策發展時間軸](https://strayanimalsreport.pages.dev/timeline.html) |
+| 統計儀表板 | 政府收容 6 張圖＋本站通報 4 張圖＋KPI | [政府收容統計](https://strayanimalsreport.pages.dev/stats.html)、[本站通報統計](https://strayanimalsreport.pages.dev/stats-reports.html) |
+| 行程規劃 | 把多間收容所加入參訪路線，用最近鄰居法排序，一鍵開啟 Google Maps 多點路線 | [行程規劃](https://strayanimalsreport.pages.dev/shelters.html) |
+| 天氣資訊 | Open-Meteo（免金鑰）顯示收容所當地天氣與未來預報，並給參訪提醒 | [收容所詳情頁內](https://strayanimalsreport.pages.dev/shelter.html?id=PS00000033) |
+| QR Code | 走失協尋 A4 海報，含照片、特徵與 QR Code，可列印或存成 PDF | [走失協尋海報](https://strayanimalsreport.pages.dev/poster.html?id=lost-1) |
+| 我的收藏與分享 | 收藏存在自己的瀏覽器，可把收藏清單整理成文字分享給家人 | [我的收藏](https://strayanimalsreport.pages.dev/favorites.html) |
+| AI 智慧問答 | 使用者自己串接 Google Gemini API 的浮動聊天視窗，回答通報、協尋、領養問題，並引導到本站頁面 | 全站右下角 |
+| 走失黃金 72 小時 | 走失卡片顯示倒數標籤，詳細頁有倒數時鐘、進度條與分階段建議行動 | [走失寵物協尋詳情頁](https://strayanimalsreport.pages.dev/pet.html?source=lost&id=lost-1)、[全部通報與協尋](https://strayanimalsreport.pages.dev/reports.html)|
+| 404 頁 | 使用者的網址輸入錯誤會導向的頁面 | [404頁面](https://strayanimalsreport.pages.dev/404.html) |
+| 中英文切換 | 整個網站的介面可以切換成英文，換頁後會記住；使用者用英文填的地點和特徵也會自動翻成中文，並保留英文原文 | 導覽列「EN／中文」按鈕 |
+| PWA 加到主畫面 | 手機可以把網站加到主畫面，像 App 一樣開啟；Service Worker 快取網站檔案，開過的頁面載入更快 | 瀏覽器選單「加到主畫面」 |
+| 黑夜模式 | 一鍵切換深淺色，選擇存在瀏覽器；圖表的文字、格線顏色也會跟著換 | 導覽列月亮／太陽按鈕 |
+| 骨架畫面 | 資料還在載入時，先顯示灰色的卡片外框佔位，避免畫面空白或版面跳動 | 首頁、全部通報、收容所等卡片列表 |
+| 回到頂部 | 往下捲超過一段距離後，右下角出現按鈕，點一下平滑捲回頁面最上方 | 全站右下角 |
 
----
 
-## 網站架構
 
-依作業規定不使用 Node.js，所有套件（Tailwind CSS、DaisyUI、Chart.js、DataTables、Mapbox GL JS）都用 CDN 載入  
-所有 HTML 放在根目錄，每個頁面對應一支 `js/app-頁面名稱.js`，共用的功能拆成模組用 `import` / `export` 引入
+### AI 智慧問答
 
-| 共用檔案 | 功能 |
-| --- | --- |
-| `config.js` | 集中管理 4 份試算表、2 份表單與 entry ID、Mapbox Token、新聞 API 網址 |
-| `data.js` | 讀取試算表、整理欄位、讀新聞 API、送出表單、快取 |
-| `theme.js` | 共用導覽列與頁尾、黑夜模式、Google Maps 導航網址、卡片樣板 |
-| `charts.js` | Chart.js 共用設定，切換黑夜模式時同步更新圖表顏色 |
-| `geocode.js` | 用 Mapbox Geocoding 把通報地址轉成座標 |
-| `i18n.js`、`translate.js` | 中英文介面切換、英文表單內容自動翻譯 |
-| `favorites.js`、`weather.js` | 我的收藏、收容所天氣 |
-| `sw.js` | PWA Service Worker：網站頁面網路優先、套件快取優先，離線時顯示離線頁 |
+每一頁右下角都有「AI 小幫手」按鈕，打開後可以直接問「路上撿到狗狗該怎麼辦？」「台北市的收容所在哪裡？」等建議的問題   
+瀏覽器直接用 `fetch()` 呼叫 Google Gemini API  
 
-Mapbox 使用的是 `pk.` 開頭的**公開 Token**，可以放在前端，但要在 Mapbox 後台限制只能從網站網域使用  
-<!-- TODO: 到 Mapbox 後台 Access tokens 設定 URL restrictions，只允許 https://strayanimalsreport.netlify.app/ -->
+**金鑰處理方式**  
+第一次使用時由使用者貼上自己在 Google AI Studio 申請的 Gemini API 金鑰  
+金鑰只存在使用者自己瀏覽器的 `localStorage`，只會送到 `generativelanguage.googleapis.com`  
+對話紀錄存在 `sessionStorage`，關掉分頁就清除；每次最多帶最近 20 則對話，避免越聊越耗額度
+
+**讓 AI 回答本站的內容**  
+送出問題時，會附上一段 `systemInstruction`，內容包括：
+- 本站每一頁的檔名和用途，讓 AI 回答時可以附上 `[通報發現](report-found.html)` 這種站內連結
+- 救援流程、黃金 72 小時、「本站不提供線上認養」等規則
+- 從「全台公立收容所」試算表讀到的收容所名稱、地址、電話、開放時間
+- 規定：只回答動物相關問題，資料裡沒有的電話、地址不可以編造，然後動物受傷時先提醒聯絡動保處
+
+**一邊產生一邊顯示**  
+使用 `streamGenerateContent?alt=sse` 串流模式，用 `ReadableStream` 一段一段讀，收到文字就更新畫面
+
+```JavaScript
+const reader = res.body.getReader();
+const decoder = new TextDecoder();
+let buffer = '';
+for (;;) {
+  const { value, done } = await reader.read();
+  if (done) break;
+  buffer += decoder.decode(value, { stream: true });
+  const lines = buffer.split(/\r?\n/);
+  buffer = lines.pop();                       // 最後一行可能還沒收完整
+  for (const line of lines) {
+    if (!line.startsWith('data:')) continue;
+    const chunk = JSON.parse(line.slice(5).trim());
+    for (const part of chunk.candidates?.[0]?.content?.parts || []) {
+      if (part.text) onText(part.text);       // 收到一段就顯示一段
+    }
+  }
+}
+```
+
+**安全與錯誤處理**
+- AI 回覆先用 `escapeHtml()` 跳脫，再把粗體、連結轉成 HTML；連結只允許本站 `.html` 或 `https://` 網址，避免 AI 回覆裡夾帶惡意程式
+- 依 HTTP 狀態碼顯示不同訊息：金鑰無效（401）、沒有權限（403）、額度用完（429）、網路斷線
+- 金鑰無效時自動清除，請使用者重新輸入
+- AI 回覆區塊加上 `data-no-i18n`，切換英文時不會被網站的翻譯字典改掉
+
+![AI智慧問答](/images/HTML_期末報告/AI智慧問答.webp)
+
+### 走失黃金 72 小時倒數
+
+寵物走失後的前 72 小時最容易找回，所以走失協尋加上倒數提醒：
+- **卡片**：顯示「黃金期剩 N 小時」，剩不到 24 小時變成紅色；超過 72 小時顯示「已失蹤 N 天・請持續搜尋」
+- **詳細頁**：時／分／秒倒數時鐘、進度條，以及三個階段（0–24、24–48、48–72 小時）各自的建議行動；黃金期過後改成「持續協尋」的建議
+
+表單只有「走失日期」沒有時間，所以我選擇從走失日期當天 00:00 起算
+```JavaScript
+export function getGolden72Status(item, now = Date.now()) {
+  const start = getLostStart(item);                 // 走失日期當天 00:00
+  const deadline = start + 72 * HOUR;
+  const remaining = deadline - now;
+  return {
+    remaining,
+    active: remaining > 0,
+    phase: remaining > 0 ? Math.min(2, Math.floor((now - start) / (24 * HOUR))) : 3,
+  };
+}
+```
+
+整頁只用一個 `setInterval` 每秒更新所有倒數元素，不是每張卡片各開一個計時器  
+進入下一個階段時，會重新產生面板，建議行動就會跟著換
+
+![走失倒數](/images/HTML_期末報告/走失倒數.webp)
+
+### 中英文切換
+
+導覽列的「EN／中文」按鈕可以切換整個網站的語言，選擇存在 `localStorage`，換頁後也會記住  
+做法是**頁面維持中文原稿，切到英文時用字典把畫面上的中文換成英文**  
+這樣 18 個頁面只要維護一份 HTML，新增頁面時只要在字典補上新的文字
+
+**翻譯字典 `i18n-en.js`**
+- `EN_DICT`：約 700 組「中文原文 → 英文」對照，例如 `'待領養': 'Adopt'`
+- `EN_PATTERNS`：用正規表達式處理含數字的句子，例如「已入所 12 天」→「12 days in shelter」
+
+```JavaScript
+export const EN_PATTERNS = [
+  [/^已入所 (\d+) 天$/, '$1 days in shelter'],
+  [/^黃金期剩 (\d+) 小時$/, (m) => `${m[1]} h left`],
+  [/^週([日一二三四五六])$/, (m) => ({ 日: 'Sun', 一: 'Mon', 二: 'Tue' /* … */ })[m[1]]],
+];
+```
+
+查字典時先把前後空白和換行去掉再比對，換完再把空白補回去，避免 HTML 排版的縮排影響比對  
+字典裡查不到的文字（例如民眾填的地址、新聞標題）就會維持原文，不會亂翻
+
+**翻譯整頁：`TreeWalker`**  
+用 `document.createTreeWalker()` 讀過頁面上每一個文字，以及 `placeholder`、`title`、`aria-label`、`alt` 屬性  
+只有含中文的文字才去查字典；`<script>`、`<textarea>`、`<code>` 裡面不翻
+
+**動態產生的內容：`MutationObserver`**  
+卡片、地圖彈窗、篩選結果都是讀完試算表才用 JavaScript 產生的，頁面剛載入時還不存在  
+所以用 `MutationObserver` 監看整個頁面，只要有新元素加進來或文字被改掉，就馬上翻譯
+
+```JavaScript
+function handleMutations(mutations) {
+  observer.disconnect();   // 先停止監看，否則自己換掉的文字又會觸發自己，變成無限迴圈
+  for (const m of mutations) {
+    if (m.type === 'childList') m.addedNodes.forEach(translateTree);
+    else if (m.type === 'characterData') translateTextNode(m.target);
+    else if (m.type === 'attributes') translateElementAttrs(m.target);
+  }
+  observe();               // 翻譯完再繼續監看
+}
+```
+
+Chart.js 的文字是畫在 Canvas 上，不是文字節點，`MutationObserver` 看不到  
+所以 `charts.js` 建立圖表前，Ai的做法是先用同一個 `t()` 函式把標籤翻好再交給 Chart.js
+
+**避免先看到中文、再跳成英文**  
+每一頁的 `<head>` 有一小段內嵌程式，語言是英文時先加上 `i18n-pending` class 把內容隱藏，翻譯完成才顯示  
+另外設定最多等 2.5 秒就一定顯示，避免程式出錯時整頁空白  
+切換語言時直接 `location.reload()` 重新載入，讓圖表、地圖都用新的語言重新產生
+
+**不會翻譯的地方**  
+AI 回覆是 Gemini 產生的內容，被字典換掉部分中文會變得前後不通，所以加上 `data-no-i18n`，翻譯時整個區塊跳過
+
+**反方向：英文通報自動翻成中文 `translate.js`**  
+有了英文介面後，外國人可能會用英文填通報，但大多數使用者看的是中文介面  
+所以在中文介面下，會把通報的「地點」「特徵」自動翻成繁體中文：
+- 先用 `isMostlyEnglish()` 判斷，英文字母明顯比中文字多才翻譯
+- 呼叫 Google 翻譯的公開網址，多段文字用 `Promise.allSettled()` 同時翻
+- 翻譯結果快取在 `localStorage`，同一句只翻一次；翻譯失敗就顯示原文，不影響頁面
+- 原文保留在 `item.original`，卡片上顯示「自動翻譯」標籤，詳細頁另外列出英文原文
+- 寵物名字（例如 Lucky）是專有名詞不翻譯；聯絡方式不送翻譯
 
 參考連結：
-[MDN - JavaScript modules](https://developer.mozilla.org/zh-TW/docs/Web/JavaScript/Guide/Modules)
-[Mapbox - Token management](https://docs.mapbox.com/accounts/guides/tokens/)
+[MDN - MutationObserver](https://developer.mozilla.org/zh-TW/docs/Web/API/MutationObserver)
+[MDN - Document.createTreeWalker()](https://developer.mozilla.org/en-US/docs/Web/API/Document/createTreeWalker)
+[MDN - 正規表達式](https://developer.mozilla.org/zh-TW/docs/Web/JavaScript/Guide/Regular_expressions)
 
 ---
+
 
 ## AI 開發過程
 
 ### 第一階段：主題與需求規劃
 
-先決定主題是流浪動物，再整理出需要的頁面、四份試算表的欄位和兩份表單的 entry ID  
-最後寫成一份完整的需求說明給 Google AI Studio，內容包含：
-- 初版 13 個頁面的檔名與功能（之後加入加值功能，擴充為 18 頁），HTML 放根目錄、每頁一支 `app-頁面名稱.js`
-- 四份試算表的網址與欄位，並要求**不可以把 `/edit` 網址當成 JSON API**
-- 兩份表單的 entry ID，要求做成自訂表單並用 `formResponse` 送出
-- 設計風格：奶油白、暖橘、森林綠，共用導覽列、RWD、黑夜模式
-- 限制：不做線上認養申請、政府資料和本站通報分開統計、**不編造資料或 API 結果**、API 失敗要顯示錯誤
+我先決定主題是流浪動物，然後我下promt給ChatGPT請他幫我規劃
+![chatgpt對話1](/images/HTML_期末報告/chatgpt1.webp)
+![chatgpt對話2](/images/HTML_期末報告/chatgpt2.webp)
+![chatgpt對話3](/images/HTML_期末報告/chatgpt3.webp)
 
-把限制先寫清楚，是因為之前的作業發現 AI 讀不到資料時，常常會自己塞假資料讓畫面看起來正常
-
-<!-- TODO: 放 ChatGPT 規劃主題的對話截圖、Google AI Studio 第一次輸入需求的截圖 -->
+最後寫成一份完整的需求說明給 Google AI Studio
+[給google_Ai_Studio說明書](/post/HTML_homework/浪浪回家_Stray_Home.pdf)
 
 ### 第二階段：建立基本網站
 
-先讓 AI 建立頁面架構、共用導覽列與 `config.js`、`data.js`  
-確認每一頁都能開啟、導覽列切換正常，再逐項加入功能
-
-<!-- TODO: 放 AI Studio 產生的第一版畫面截圖 -->
-
-### 第三階段：逐步加入功能與問題處理
-
-| 遇到的問題 | 原因 | 處理方式 |
-| --- | --- | --- |
-| 試算表第一筆資料變成「時間戳記、動物種類…」 | 表單寫入的試算表，gviz 會把標題列當成資料 | 判斷第一格是不是「時間戳記」，是的話改用第一列當欄位名稱 |
-| 讀不到「動物種類」 | 試算表欄位打成「動物總類」 | 讀取時統一把「動物總類」改成「動物種類」 |
-| 通報的照片顯示不出來 | 民眾貼的是 Google 雲端硬碟分享連結，不是圖片網址 | 自動把 Drive 分享連結轉成縮圖網址 |
-| 民眾通報無法標在地圖上 | 表單只有「縣市＋地點」文字，沒有經緯度 | 加入 Mapbox Geocoding 轉座標，並加上「定位」按鈕帶入 GPS |
-| 部分 Marker 跑到海上 | 試算表有缺座標或經緯度填反的資料 | 檢查座標是否在台灣範圍內，不合理就不建立 Marker |
-| 首頁通報卡片太多、太長 | 所有通報都塞在首頁 | 首頁只留最新 6 筆，篩選和列表／地圖切換移到新的 `reports.html` |
-| 直接雙擊 HTML 打不開 | ES Module 在 `file://` 下會被瀏覽器擋住 | 改用 Live Server 開啟，最後部署到 Netlify |
-
-<!-- TODO: 每個問題挑一兩個，放「錯誤畫面截圖 → 跟 AI 的對話 → 修好後的截圖」 -->
-
-### 第四階段：修改與改善
-
-AI 第一版的結果有些地方不符合需求，需要再調整：
-- 一開始所有 JS 都放在根目錄，檔案太多，請 AI 全部移到 `js/` 資料夾並更新每一頁的引用路徑
-- 《十二夜》影片改成可以切換完整版與預告
-- 必做功能完成後，再分批加入中英文切換、我的收藏、協尋海報、收容所路線規劃、天氣與 PWA
-
-<!-- TODO: 放「要求修改」的對話截圖 -->
-
-### 第五階段：整合、測試與部署
-
-逐頁測試每個按鈕、篩選、切換與表單送出，並確認：
-- 表單送出後，Google 試算表確實新增一列
-- F12 → Network 可以看到 `gviz/tq`（讀取）和 `formResponse`（寫入）的請求
-- 新文易數 API 斷線時會顯示錯誤訊息與重試按鈕
-
-<!-- TODO: 放各功能測試截圖、Netlify 部署成功畫面 -->
-
----
-
-## 心得
-
-這次最大的收穫是學會**先把需求和限制講清楚，再分階段請 AI 實作**  
-AI 產生的按鈕和畫面不代表功能真的完成，像表單在 `no-cors` 模式下一定會顯示成功，必須自己去試算表確認  
-把前九週學過的卡片、試算表、DataTables、新聞 API、地圖整合在一起之後，也更清楚每個功能的資料是從哪裡來、怎麼流到畫面上
+我先請ai根據需求書完成一個基本網站
+![Aistudio對話1](/images/HTML_期末報告/aistudio1.webp)
