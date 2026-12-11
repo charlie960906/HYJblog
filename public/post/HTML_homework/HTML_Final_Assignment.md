@@ -28,7 +28,7 @@ showInHomePage: false
 | 技術 | HTML＋CDN（Tailwind CSS、DaisyUI、Chart.js、DataTables、Mapbox GL JS），部署在 Cloudflare Pages |
 | 資料來源 | 4 份 Google 試算表、2 份 Google 表單、新文易數 API、Mapbox、Open-Meteo 天氣、使用者自己的Google Gemini API（AI 問答） |
 
-![首頁](/images/HTML_期末作業/首頁.webp)
+![首頁](/images/HTML_report/stray-home.webp)
 
 ---
 
@@ -397,6 +397,8 @@ function setViewMode(mode) {
 
 ### AI 智慧問答
 
+![AI智慧問答](/images/HTML_report/ai-assistant.webp)  
+
 每一頁右下角都有「AI 小幫手」按鈕，打開後可以直接問「路上撿到狗狗該怎麼辦？」「台北市的收容所在哪裡？」等建議的問題   
 瀏覽器直接用 `fetch()` 呼叫 Google Gemini API  
 
@@ -441,9 +443,11 @@ for (;;) {
 - 金鑰無效時自動清除，請使用者重新輸入
 - AI 回覆區塊加上 `data-no-i18n`，切換英文時不會被網站的翻譯字典改掉
 
-![AI智慧問答](/images/HTML_report/ai-assistant.webp)
+
 
 ### 走失黃金 72 小時倒數
+
+![走失倒數](/images/HTML_report/missing-pet-countdown.webp)  
 
 寵物走失後的前 72 小時最容易找回，所以走失協尋加上倒數提醒：
 - **卡片**：顯示「黃金期剩 N 小時」，剩不到 24 小時變成紅色；超過 72 小時顯示「已失蹤 N 天・請持續搜尋」
@@ -465,8 +469,6 @@ export function getGolden72Status(item, now = Date.now()) {
 
 整頁只用一個 `setInterval` 每秒更新所有倒數元素，不是每張卡片各開一個計時器  
 進入下一個階段時，會重新產生面板，建議行動就會跟著換
-
-![走失倒數](/images/HTML_report/missing-pet-countdown.webp)
 
 ### 中英文切換
 
