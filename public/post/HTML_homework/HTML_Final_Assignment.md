@@ -14,29 +14,48 @@ showInHomePage: false
 
 網站：[浪浪回家 Stray Home](https://strayanimalsreport.netlify.app/)
 
-台灣流浪動物平台
+台灣流浪動物公益平台  
 民眾可以通報路上發現的流浪狗貓、刊登走失寵物、查詢政府待認養動物、尋找附近的公立收容所  
 並透過統計圖表與新聞推廣動物保護
 
-## 作品簡介
+### 作品簡介
 
 | 項目 | 說明 |
 | --- | --- |
 | 主題 | 流浪動物通報、走失協尋與認養資訊 |
 | 目標使用者 | 路上看到流浪動物的民眾、寵物走失的飼主、想認養毛孩的人 |
 | 設計目的 | 把「發現 → 通報 → 收容 → 認養／回家」需要的資訊集中在同一個網站 |
+| 技術 | 純 HTML＋CDN（Tailwind CSS、DaisyUI、Chart.js、DataTables、Mapbox GL JS），部署在 Netlify |
 | 資料來源 | 4 份 Google 試算表、2 份 Google 表單、新文易數 API、Mapbox、Open-Meteo 天氣 |
+
+---
+
+## 網站頁面一覽
+
+| 分類 | 頁面 |
+| --- | --- |
+| 首頁 | `index.html`：最新 6 筆通報、緣分推薦轉盤、最新 5 則新聞、《十二夜》影片 |
+| 找毛孩 | `adopt.html` 政府待領養、`pet.html` 動物詳細頁、`favorites.html` 我的收藏 |
+| 收容所 | `shelters.html` 收容所列表與參訪路線、`shelter.html` 收容所詳細頁（含天氣） |
+| 通報與協尋 | `report-found.html` 通報發現、`report-lost.html` 刊登走失、`reports.html` 全部通報、`poster.html` 協尋海報 |
+| 地圖 | `map.html` 收容所＋發現通報＋走失協尋三圖層地圖 |
+| 統計與資訊 | `stats.html` 政府收容統計、`stats-reports.html` 本站通報統計、`news.html` 最新消息、`timeline.html` 零撲殺時間軸、`adopt-guide.html` 領養小幫手 |
+| 其他 | `404.html` 找不到頁面、`offline.html` 離線頁 |
+
+---
 
 ## Google 試算表
 
 | 試算表 | 欄位 | 用途 |
 | --- | --- | --- |
-| [通報發現](https://docs.google.com/spreadsheets/d/1zKJpmXdVl8YFt6BjkQ90mnlZ15DAgOM_nRq55QhcoGk/edit?usp=sharing) | 時間戳記、動物種類、日期、縣市、地點、特徵、照片、聯絡方式 | 網站表單寫入，首頁卡片、地圖、統計讀取 |
+| [通報發現](https://docs.google.com/spreadsheets/d/1zKJpmXdVl8YFt6BjkQ90mnlZ15DAgOM_nRq55QhcoGk/edit?usp=sharing) | 時間戳記、動物種類、日期、縣市、地點、特徵、照片、聯絡方式 | 網站表單寫入；首頁卡片、地圖、統計讀取 |
 | [刊登走失](https://docs.google.com/spreadsheets/d/1qEG4NcHBORJl2DIu87a8dPerZVy0l5bXwkJ_K56AGdk/edit?usp=sharing) | 時間戳記、名字、動物種類、日期、縣市、地點、特徵、照片、聯絡方式 | 同上 |
 | [全台公立收容所](https://docs.google.com/spreadsheets/d/1Hgy_sRuPIFk9hwgmYChrGkO5Np4VqeefqLIc3Egp0vg/edit?usp=sharing) | ShelterName、CityName、Address、Phone、OpenTime、Lon、Lat | 收容所列表、地圖 |
 | [全國收容公告](https://docs.google.com/spreadsheets/d/1MEEE8IEvKY4LxBwdAUADl74P5Qqwzb0TCGI7emQef9s/edit?usp=sharing) | 收容編號、收容所、動物類別、品種、性別、毛色、絕育、入所日期、入所天數、是否開放認養、照片網址 | 待領養卡片、政府收容統計 |
 
 試算表都設定為「知道連結的人可以檢視」，網站才能讀取
+
+---
 
 ## 六項必做功能對照
 
@@ -54,10 +73,11 @@ showInHomePage: false
 ## 1. 卡片式列表與詳細頁
 
 待領養頁讀取「全國收容公告」，只保留**開放認養**的動物，用 DaisyUI 的 `card` 產生卡片  
-卡片顯示照片、品種、性別、縣市、入所天數，提供類別、性別、縣市、收容所篩選、關鍵字搜尋、排序與分頁  
+卡片顯示照片、品種、性別、縣市、入所天數  
+提供類別、性別、縣市、收容所篩選，關鍵字搜尋，「最新入所／等待最久」排序與分頁
 
 點卡片後網址會帶上 `source` 和 `id`  
-詳細頁用 `URLSearchParams` 讀取參數，再從**同一份資料**找出那一筆，所以列表和詳細頁的內容一定一致  
+詳細頁用 `URLSearchParams` 讀取參數，再從**同一份資料**找出那一筆，所以列表和詳細頁的內容一定一致
 
 ```JavaScript
 const params = new URLSearchParams(window.location.search);
@@ -68,7 +88,7 @@ const id = params.get('id') || '';
 同一個 `pet.html` 依 `source` 顯示三種內容：
 - `gov`：政府待認養，顯示收容編號、品種、毛色、絕育、進所原因，以及收容所地址、電話、地圖
 - `found`：民眾發現通報，顯示日期、地點、特徵、地圖
-- `lost`：走失協尋，可以「製作協尋海報」
+- `lost`：走失協尋，另外可以「製作協尋海報」
 
 參考連結：
 [DaisyUI - Card](https://daisyui.com/components/card/)
@@ -96,7 +116,17 @@ function parseGvizResponse(text) {
 由表單寫入的試算表，gviz 有時會把**標題列當成第一筆資料**  
 所以程式會檢查第一格是不是「時間戳記」，是的話就改用第一列當欄位名稱
 
-讀取結果會快取 3 分鐘，避免每換一頁就重新讀一次；頁面上的「重新整理」可以強制重讀  
+### 快取與錯誤處理
+
+讀取結果存在記憶體與瀏覽器的 IndexedDB，避免每換一頁就重新讀一次：
+
+| 資料 | 快取時間 |
+| --- | --- |
+| 發現通報、走失協尋 | 3 分鐘 |
+| 新聞 | 10 分鐘 |
+| 收容所、全國收容公告 | 15 分鐘 |
+
+頁面上的「重新整理」可以強制重讀  
 讀取失敗時顯示錯誤訊息和重試按鈕，**不會顯示假資料**
 
 ### 查詢與統計
@@ -126,8 +156,9 @@ renderDoughnutChart('chart-gov-type', {
 | 政府收容統計 `stats.html` | 動物種類（圓餅）、性別、各縣市收容數前 12、品種前 10、入所天數區間、近 12 個月每月入所數（折線） |
 | 本站通報統計 `stats-reports.html` | 發現與走失數量、狗貓比例、縣市分布、每月趨勢 |
 
-政府資料和民眾通報是**分開統計**的，避免兩種不同性質的資料混在一起  
-上方另有 KPI 數字：總筆數、開放認養數、平均入所天數、涵蓋縣市數
+政府資料和民眾通報**分開統計**，避免兩種不同性質的資料混在一起  
+政府收容統計上方另有 KPI：總筆數、開放認養數、平均入所天數、涵蓋縣市數  
+切換黑夜模式時，圖表的文字與格線顏色會跟著更新
 
 參考連結：
 [Google Visualization API - Query Language](https://developers.google.com/chart/interactive/docs/querylanguage)
@@ -164,13 +195,15 @@ if (!features || features.length < 4) errors.push('請描述外觀特徵或現�
 if (photo && !/^https?:\/\/.+/i.test(photo)) errors.push('照片網址需為 http:// 或 https:// 開頭');
 ```
 
-- 有錯誤時用紅色 `alert` 列出所有錯誤，不會送出
+- 日期、縣市、聯絡方式也都會檢查；有錯誤時用紅色 `alert` 列出所有錯誤，不會送出
 - 送出中按鈕變成「送出中…」並顯示轉圈動畫，避免重複送出
 - 成功顯示綠色訊息；網路錯誤顯示失敗原因
 - 日期預設今天、縣市用下拉選單；「定位」按鈕可以一鍵帶入 GPS 座標
 
-`mode: 'no-cors'` 的限制是**看不到 Google 的回應內容**  
-所以「成功」代表請求已經送出，實際是否寫入要到試算表確認（截圖時會附上試算表新增的那一列）
+### `no-cors` 的限制
+
+`mode: 'no-cors'` **看不到 Google 的回應內容**  
+所以「成功」只代表請求已經送出，實際是否寫入要到試算表確認（截圖附上試算表新增的那一列）
 
 參考連結：
 [MDN - Fetch API](https://developer.mozilla.org/zh-TW/docs/Web/API/Fetch_API)
@@ -218,7 +251,7 @@ endpoints: [
 ]
 ```
 
-三個請求使用 `Promise.allSettled()` 同時送出，**其中一個失敗也不影響其他兩個**  
+三個請求用 `Promise.allSettled()` 同時送出，**其中一個失敗也不影響其他兩個**  
 合併後用 `Set` 記錄新聞網址去除重複，再依發布時間排序
 
 ```JavaScript
@@ -254,12 +287,13 @@ export function getGoogleMapsNavUrl(lon, lat, queryFallback = '') {
 }
 ```
 
-注意 Google Maps 網址是**緯度在前**，Mapbox 則是**經度在前**
+注意：Google Maps 網址是**緯度在前**，Mapbox 則是**經度在前**
 
 ### Mapbox 地圖
 
 `map.html` 同時顯示三種據點，各用不同顏色的 Marker：收容所、發現通報、走失協尋  
-三種圖層可以個別開關，點 Marker 跳出資訊視窗，裡面有「Google Maps 導航」和「查看詳細」
+三種圖層可以個別開關，點 Marker 跳出資訊視窗，裡面有「Google Maps 導航」和「查看詳細」  
+按「定位」後，清單會依和目前位置的距離由近到遠排序
 
 ```JavaScript
 const marker = new mapboxgl.Marker({ element: el })
@@ -278,7 +312,8 @@ if (lon < 117.5 || lon > 123.5 || lat < 21.0 || lat > 26.8) {
 ```
 
 民眾通報通常只有「縣市＋地點」文字，沒有經緯度  
-程式用 Mapbox Geocoding 把地址轉成座標，同一個地址只查一次並存起來
+程式用 Mapbox Geocoding 把地址轉成座標，同一個地址只查一次並存起來  
+查不到時退回縣市中心，並標示為「大概位置」
 
 ### 列表／地圖切換
 
@@ -306,17 +341,18 @@ function setViewMode(mode) {
 
 | 加值功能 | 實作內容 | 位置 |
 | --- | --- | --- |
-| 隨機推薦 | 「緣分推薦轉盤」從開放認養動物中隨機抽一組，停下後顯示選中毛孩的卡片（延伸第 2 週的轉盤） | 首頁 |
+| 隨機推薦 | 「緣分推薦轉盤」從開放認養動物中隨機抽 6 隻，停下後顯示選中毛孩的卡片（延伸第 2 週的轉盤） | 首頁 |
 | YouTube 影片 | 嵌入公益紀錄片《十二夜》完整版與預告，可切換 | 首頁 |
 | 互動問答 | 5 題毛孩配對測驗，算出適合的毛孩類型，並直接帶到待領養頁篩選 | `adopt-guide.html` |
-| 互動計算工具 | 養寵物花費試算：體型、照護等級、保險、美容等，算出每月／每年花費與明細 | `adopt-guide.html` |
-| 時間軸 | 「發現到回家」五個階段，以及台灣零撲殺政策發展 | `timeline.html` |
+| 互動計算工具 | 養寵物花費試算：體型、照護等級、保險、美容、緊急醫療預備金，算出每月／每年花費與明細 | `adopt-guide.html` |
+| 時間軸 | 「發現到回家」五個救援階段，以及台灣零撲殺政策發展 | `timeline.html` |
 | 統計儀表板 | 政府收容 6 張圖＋本站通報 4 張圖＋KPI | `stats.html`、`stats-reports.html` |
 | 行程規劃 | 把多間收容所加入參訪路線，用最近鄰居法排序，一鍵開啟 Google Maps 多點路線 | `shelters.html` |
-| 天氣資訊 | Open-Meteo（免金鑰）顯示收容所當地天氣 | `shelter.html` |
-| QR Code | 走失協尋 A4 海報，含照片、特徵與 QR Code，可列印 | `poster.html` |
-| 多語言切換 | 中英文介面切換；民眾用英文填的地點和特徵會自動翻成中文 | 導覽列 |
-| 其他 | 我的收藏、分享、黑夜模式、PWA 加到主畫面與離線頁、骨架畫面、404 頁 | 全站 |
+| 天氣資訊 | Open-Meteo（免金鑰）顯示收容所當地天氣與未來預報，並給參訪提醒 | `shelter.html` |
+| QR Code | 走失協尋 A4 海報，含照片、特徵與 QR Code，可列印或存成 PDF | `poster.html` |
+| 多語言切換 | 中英文介面切換；民眾用英文填的地點和特徵會自動翻成中文，並保留英文原文 | 導覽列 |
+| 我的收藏與分享 | 收藏存在自己的瀏覽器，可把收藏清單整理成文字分享給家人 | `favorites.html` |
+| 其他 | 黑夜模式、PWA 加到主畫面與離線頁、骨架畫面、回到頂部、404 頁 | 全站 |
 
 ---
 
@@ -328,9 +364,13 @@ function setViewMode(mode) {
 | 共用檔案 | 功能 |
 | --- | --- |
 | `config.js` | 集中管理 4 份試算表、2 份表單與 entry ID、Mapbox Token、新聞 API 網址 |
-| `data.js` | 讀取試算表、整理欄位、移除聯絡方式、讀新聞 API、送出表單、快取 |
+| `data.js` | 讀取試算表、整理欄位、讀新聞 API、送出表單、快取 |
 | `theme.js` | 共用導覽列與頁尾、黑夜模式、Google Maps 導航網址、卡片樣板 |
-| `charts.js` | Chart.js 共用設定，切換黑夜模式時同步更新圖表文字顏色 |
+| `charts.js` | Chart.js 共用設定，切換黑夜模式時同步更新圖表顏色 |
+| `geocode.js` | 用 Mapbox Geocoding 把通報地址轉成座標 |
+| `i18n.js`、`translate.js` | 中英文介面切換、英文表單內容自動翻譯 |
+| `favorites.js`、`weather.js` | 我的收藏、收容所天氣 |
+| `sw.js` | PWA Service Worker：網站頁面網路優先、套件快取優先，離線時顯示離線頁 |
 
 Mapbox 使用的是 `pk.` 開頭的**公開 Token**，可以放在前端，但要在 Mapbox 後台限制只能從網站網域使用  
 <!-- TODO: 到 Mapbox 後台 Access tokens 設定 URL restrictions，只允許 https://strayanimalsreport.netlify.app/ -->
@@ -347,13 +387,13 @@ Mapbox 使用的是 `pk.` 開頭的**公開 Token**，可以放在前端，但�
 
 先決定主題是流浪動物，再整理出需要的頁面、四份試算表的欄位和兩份表單的 entry ID  
 最後寫成一份完整的需求說明給 Google AI Studio，內容包含：
-- 13 個頁面的檔名與功能，HTML 放根目錄、每頁一支 `app-頁面名稱.js`
+- 初版 13 個頁面的檔名與功能（之後加入加值功能，擴充為 18 頁），HTML 放根目錄、每頁一支 `app-頁面名稱.js`
 - 四份試算表的網址與欄位，並要求**不可以把 `/edit` 網址當成 JSON API**
 - 兩份表單的 entry ID，要求做成自訂表單並用 `formResponse` 送出
 - 設計風格：奶油白、暖橘、森林綠，共用導覽列、RWD、黑夜模式
-- 限制：不做線上認養申請、**不公開聯絡方式**、政府資料和本站通報分開統計、**不編造資料或 API 結果**、API 失敗要顯示錯誤
+- 限制：不做線上認養申請、政府資料和本站通報分開統計、**不編造資料或 API 結果**、API 失敗要顯示錯誤
 
-把限制先寫清楚，是因為之前的作業發現 AI 在讀不到資料時，常常會自己塞假資料讓畫面看起來正常
+把限制先寫清楚，是因為之前的作業發現 AI 讀不到資料時，常常會自己塞假資料讓畫面看起來正常
 
 <!-- TODO: 放 ChatGPT 規劃主題的對話截圖、Google AI Studio 第一次輸入需求的截圖 -->
 
@@ -382,7 +422,7 @@ Mapbox 使用的是 `pk.` 開頭的**公開 Token**，可以放在前端，但�
 
 AI 第一版的結果有些地方不符合需求，需要再調整：
 - 一開始所有 JS 都放在根目錄，檔案太多，請 AI 全部移到 `js/` 資料夾並更新每一頁的引用路徑
-- 《十二夜》影片的嵌入方式更換為可切換完整版與預告
+- 《十二夜》影片改成可以切換完整版與預告
 - 必做功能完成後，再分批加入中英文切換、我的收藏、協尋海報、收容所路線規劃、天氣與 PWA
 
 <!-- TODO: 放「要求修改」的對話截圖 -->
@@ -395,6 +435,8 @@ AI 第一版的結果有些地方不符合需求，需要再調整：
 - 新文易數 API 斷線時會顯示錯誤訊息與重試按鈕
 
 <!-- TODO: 放各功能測試截圖、Netlify 部署成功畫面 -->
+
+---
 
 ## 心得
 
