@@ -5,6 +5,13 @@ import { marked } from 'marked';
 import hljs from 'highlight.js/lib/common';
 
 const postsDirectory = path.join(process.cwd(), 'public/post');
+/**
+ * 英文版文章：public/post 底下的 *.en.md（例如 日記/2026_07_22.en.md），
+ * frontmatter 的 translationOf 寫對應中文文章的 slug。
+ * 不會當成獨立文章顯示，只在使用者切換到 EN 時取代中文內容。
+ */
+const ENGLISH_SUFFIX = '.en.md';
+let englishPostIndexCache: Map<string, string> | undefined;
 let sortedPostsCache: PostData[] | undefined;
 let wikiLinkIndexCache: Map<string, string> | undefined;
 
@@ -29,7 +36,9 @@ export function headingAnchor(text: string) {
 
 function getAllMarkdownSlugs(extension = '.md'): string[] {
   if (!fs.existsSync(postsDirectory)) return [];
-  return getMarkdownFiles(postsDirectory, '', extension).map((fileName) => (
+  return getMarkdownFiles(postsDirectory, '', extension)
+    .filter((fileName) => !fileName.endsWith(ENGLISH_SUFFIX))
+    .map((fileName) => (
     fileName.slice(0, -extension.length).split(path.sep).join('/')
   ));
 }
@@ -99,6 +108,9 @@ function getMarkdownFiles(directory: string, relativeDirectory = '', extension =
 
 function getPostPath(slug: string): string {
   const cleanSlug = decodeURIComponent(slug).replace(/[\\/]+/g, path.sep);
+  if (`${cleanSlug}.md`.endsWith(ENGLISH_SUFFIX)) {
+    throw new Error(`English translations are not standalone posts: ${slug}`);
+  }
   const requestedPath = path.resolve(postsDirectory, `${cleanSlug}.md`);
   const postRoot = `${path.resolve(postsDirectory)}${path.sep}`;
 
@@ -213,11 +225,54 @@ function optimizeMediaLoading(html: string) {
   return html.replace(/<video(?![^>]*\bpreload=)([^>]*)>/gi, '<video preload="none"$1>');
 }
 
+export interface EnglishPostSummary {
+  title: string;
+  description: string;
+}
+
+export interface EnglishPost extends EnglishPostSummary {
+  content: string;
+}
+
+/**
+ * 讀取文章的英文版（沒有就回傳 undefined）
+ */
+function getEnglishPostIndex(): Map<string, string> {
+  if (!englishPostIndexCache) {
+    englishPostIndexCache = new Map();
+    if (fs.existsSync(postsDirectory)) {
+      for (const fileName of getMarkdownFiles(postsDirectory).filter((name) => name.endsWith(ENGLISH_SUFFIX))) {
+        const fullPath = path.join(postsDirectory, fileName);
+        const { data } = parseFrontMatter(fs.readFileSync(fullPath, 'utf8'));
+        // 沒寫 translationOf 時，預設對應同資料夾的同名中文文章
+        const target = typeof data.translationOf === 'string'
+          ? data.translationOf
+          : fileName.slice(0, -ENGLISH_SUFFIX.length).split(path.sep).join('/');
+        englishPostIndexCache.set(target.replace(/\\/g, '/'), fullPath);
+      }
+    }
+  }
+  return englishPostIndexCache;
+}
+
+export function getEnglishPost(slug: string): EnglishPost | undefined {
+  const englishPath = getEnglishPostIndex().get(decodeURIComponent(slug).replace(/\\/g, '/'));
+  if (!englishPath) return undefined;
+
+  const { data, content } = parseFrontMatter(fs.readFileSync(englishPath, 'utf8'));
+  return {
+    title: typeof data.title === 'string' ? data.title : '',
+    description: typeof data.description === 'string' ? data.description : '',
+    content,
+  };
+}
+
 export interface PostData {
   slug: string;
   title: string;
   date: string;
   description: string;
+  en?: EnglishPostSummary;
   tags: string[];
   category: string;
   image: string | undefined;
@@ -258,12 +313,14 @@ export function getPostData(slug: string): PostData {
   const cleanContent = content.replace(/[#*`\s]/g, '');
   const readingTime = Math.max(1, Math.ceil(cleanContent.length / wordsPerMinute));
   const fileName = cleanSlug.split('/').pop() ?? cleanSlug;
+  const english = getEnglishPost(cleanSlug);
 
   return {
     slug: cleanSlug,
     title: typeof data.title === 'string' ? data.title : fileName,
     date: typeof data.date === 'string' ? data.date : new Date().toISOString().split('T')[0],
     description: typeof data.description === 'string' ? data.description : '',
+    ...(english ? { en: { title: english.title, description: english.description } } : {}),
     tags: Array.isArray(data.tags) ? data.tags.filter((tag): tag is string => typeof tag === 'string') : [],
     category: typeof data.category === 'string' ? data.category : '未分類',
     image: getOptimizedImagePath(typeof data.image === 'string' ? data.image : undefined),

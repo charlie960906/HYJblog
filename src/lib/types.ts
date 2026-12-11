@@ -21,6 +21,8 @@ export interface PostMetadata {
   title: string;
   date: string;
   description: string;
+  /** 英文版的標題與摘要（有英文翻譯的文章才有） */
+  en?: { title: string; description: string };
   tags: string[];
   published: boolean;
   showInHomePage: boolean;
@@ -38,4 +40,14 @@ export function formatDate(dateString: string): string {
 
   const [, year, month, day] = match;
   return `${year}年${Number(month)}月${Number(day)}日`;
+}
+
+/**
+ * 依目前語言取得文章標題與摘要：EN 模式且有英文版時用英文
+ */
+export function localizePost<T extends { title: string; description: string; en?: { title: string; description: string } }>(
+  post: T,
+  isEnglish: boolean,
+): { title: string; description: string } {
+  return isEnglish && post.en ? post.en : { title: post.title, description: post.description };
 }

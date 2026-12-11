@@ -14,6 +14,7 @@ export default function SearchPage() {
       slug: post.slug,
       title: post.title,
       description: post.description || '',
+      ...(post.en ? { en: post.en } : {}),
       // 擷取前 300 個字進行全文搜尋，大幅縮減靜態打包的資料量
       content: (postData.content || '').substring(0, 300).toLowerCase(),
     };

@@ -10,6 +10,7 @@ interface SearchItem {
   title: string;
   description: string;
   content: string;
+  en?: { title: string; description: string };
 }
 
 interface SearchPageClientProps {
@@ -34,6 +35,8 @@ export default function SearchPageClient({ initialPosts = [] }: SearchPageClient
       return (
         post.title.toLowerCase().includes(trimmedQuery) ||
         post.description.toLowerCase().includes(trimmedQuery) ||
+        post.en?.title.toLowerCase().includes(trimmedQuery) ||
+        post.en?.description.toLowerCase().includes(trimmedQuery) ||
         post.content.includes(trimmedQuery)
       );
     });
@@ -88,10 +91,10 @@ export default function SearchPageClient({ initialPosts = [] }: SearchPageClient
               <div className="flex items-center justify-between gap-4">
                 <div className="flex-1 min-w-0">
                   <h2 className="text-lg font-bold text-neutral-900 group-hover:text-neutral-600 dark:text-neutral-100 dark:group-hover:text-neutral-300 transition-colors truncate">
-                    {post.title}
+                    {en && post.en ? post.en.title : post.title}
                   </h2>
                   <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400 line-clamp-2">
-                    {post.description || (en ? 'Open to read the full article.' : '點擊閱讀完整文章內容。')}
+                    {(en && post.en ? post.en.description : post.description) || (en ? 'Open to read the full article.' : '點擊閱讀完整文章內容。')}
                   </p>
                 </div>
                 <ChevronRight className="w-5 h-5 text-neutral-300 group-hover:text-neutral-500 group-hover:translate-x-1 transition-all flex-shrink-0" />

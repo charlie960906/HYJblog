@@ -17,7 +17,8 @@ function getMarkdownFiles(directory, relativeDirectory = '') {
       return getMarkdownFiles(fullPath, relativePath);
     }
 
-    return entry.isFile() && entry.name.endsWith('.md') ? [relativePath] : [];
+    // *.en.md 是英文翻譯，不當成獨立文章
+    return entry.isFile() && entry.name.endsWith('.md') && !entry.name.endsWith('.en.md') ? [relativePath] : [];
   });
 }
 

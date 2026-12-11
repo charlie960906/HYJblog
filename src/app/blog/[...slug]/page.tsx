@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { getPostData, getAllPostSlugs, getSerializedPost, renderMarkdown } from '@/lib/posts';
+import { getPostData, getAllPostSlugs, getSerializedPost, renderMarkdown, getEnglishPost, replaceWikiLinksOutsideCode } from '@/lib/posts';
 import { formatDate } from '@/lib/types';
 import ShareButtons from '@/components/ShareButtons';
 import ReadingTime from '@/components/ReadingTime';
@@ -7,6 +7,7 @@ import LazyGiscus from '@/components/LazyGiscus';
 import TableOfContents from '@/components/TableOfContents';
 import TagPill from '@/components/TagPill';
 import CodeBlockContent from '@/components/CodeBlockContent';
+import Localized from '@/components/Localized';
 
 interface PostPageProps {
   params: Promise<{
@@ -157,15 +158,28 @@ export default async function PostPage({ params }: PostPageProps) {
 
   const finalHtmlContent = injectIdsToHtml(renderedContent, headings);
 
+  // 英文版（translations/en）：使用者選 EN 時顯示
+  const englishPost = getEnglishPost(decodedSlug);
+  const englishHeadings = englishPost ? extractHeadings(englishPost.content) : [];
+  const englishHtmlContent = englishPost
+    ? injectIdsToHtml(
+        renderMarkdown(replaceWikiLinksOutsideCode(englishPost.content)).replace(/<video(?![^>]*preload=)([^>]*)>/gi, '<video preload="none"$1>'),
+        englishHeadings,
+      )
+    : undefined;
+
   return (
     <main id="main-content" className="w-full mx-auto max-w-7xl pt-24 md:pt-28 pb-16 px-4 sm:px-6 lg:px-8 bg-white dark:bg-gray-950 transition-colors duration-300 overflow-x-clip min-h-screen">
-      <TableOfContents headings={headings} variant="mobile" />
+      <Localized
+        zh={<TableOfContents headings={headings} variant="mobile" />}
+        en={englishPost ? <TableOfContents headings={englishHeadings} variant="mobile" /> : undefined}
+      />
       <div className="w-full space-y-8 lg:space-y-10 min-w-0">
         <div className="grid gap-8 lg:gap-10 lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_320px] items-start">
           <article className="space-y-6 sm:space-y-8 min-w-0 max-w-full overflow-x-hidden">
             <header className="space-y-4 pb-6 sm:pb-8 border-b border-neutral-200 dark:border-neutral-800">
               <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-neutral-900 dark:text-neutral-100 leading-tight break-words overflow-wrap-anywhere">
-                {serializedPost.title}
+                <Localized zh={serializedPost.title} en={englishPost?.title || undefined} />
               </h1>
               <div className="flex flex-col sm:flex-row sm:items-center gap-4 text-sm">
                 <time className="font-mono text-neutral-500 dark:text-neutral-500">
@@ -184,11 +198,14 @@ export default async function PostPage({ params }: PostPageProps) {
               </div>
 
               <p className="text-lg text-neutral-600 dark:text-neutral-400 leading-relaxed break-words overflow-wrap-anywhere">
-                {serializedPost.description}
+                <Localized zh={serializedPost.description} en={englishPost?.description || undefined} />
               </p>
             </header>
 
-              <CodeBlockContent html={finalHtmlContent} />
+              <Localized
+                zh={<CodeBlockContent html={finalHtmlContent} />}
+                en={englishHtmlContent ? <CodeBlockContent html={englishHtmlContent} /> : undefined}
+              />
 
             {serializedPost.update && (
               <section className="rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 p-6">
@@ -201,7 +218,10 @@ export default async function PostPage({ params }: PostPageProps) {
             )}
           </article>
           <aside className="hidden lg:block sticky top-20 self-start z-30">
-            <TableOfContents headings={headings} variant="sidebar" />
+            <Localized
+              zh={<TableOfContents headings={headings} variant="sidebar" />}
+              en={englishPost ? <TableOfContents headings={englishHeadings} variant="sidebar" /> : undefined}
+            />
           </aside>
         </div>
 

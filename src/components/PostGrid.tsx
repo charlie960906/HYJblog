@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { formatDate, PostMetadata } from '@/lib/types';
+import { formatDate, localizePost, PostMetadata } from '@/lib/types';
 import Image from 'next/image';
 import TagPill from './TagPill';
 import { useLanguage } from '@/app/providers';
@@ -36,7 +36,9 @@ export default function PostGrid({ posts, itemsPerPage = 9 }: PostGridProps) {
     <div className="space-y-8">
       {/* Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 min-w-0">
-        {paginatedPosts.map((post, index) => (
+        {paginatedPosts.map((post, index) => {
+          const { title, description } = localizePost(post, en);
+          return (
           <article
             key={post.slug}
             className="group animate-list-item overflow-hidden rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-neutral-400 dark:hover:border-neutral-600 transition-all hover:shadow-lg dark:hover:shadow-lg/20 hover:-translate-y-1 flex flex-col h-full min-w-0"
@@ -48,7 +50,7 @@ export default function PostGrid({ posts, itemsPerPage = 9 }: PostGridProps) {
                 <div className="relative w-full h-48 bg-neutral-100 dark:bg-neutral-900 overflow-hidden">
                   <Image
                     src={post.image}
-                    alt={post.title}
+                    alt={title}
                     fill
                     className="object-cover group-hover:scale-110 transition-transform duration-300"
                     sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
@@ -85,12 +87,12 @@ export default function PostGrid({ posts, itemsPerPage = 9 }: PostGridProps) {
 
                 {/* Title */}
                 <h3 className="mb-2 text-lg font-semibold text-neutral-900 dark:text-neutral-100 group-hover:text-neutral-600 dark:group-hover:text-neutral-300 line-clamp-2 transition-colors">
-                  {post.title}
+                  {title}
                 </h3>
 
                 {/* Description */}
                 <p className="text-sm text-neutral-600 dark:text-neutral-400 mb-3 line-clamp-2 flex-1">
-                  {post.description}
+                  {description}
                 </p>
 
                 {/* Footer */}
@@ -124,7 +126,8 @@ export default function PostGrid({ posts, itemsPerPage = 9 }: PostGridProps) {
               </div>
             </Link>
           </article>
-        ))}
+          );
+        })}
       </div>
 
       {/* Pagination */}
