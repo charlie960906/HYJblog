@@ -5,14 +5,14 @@ description: "期末作品「浪浪回家 Stray Home」：整合 DaisyUI 卡片�
 tags: ["課程心得"]
 marp: true
 category: HTML5課程心得
-image: /images/html.webp
+image: /images/HTML_期末作業/浪浪回家.webp
 published: true
 showInHomePage: false
 ---
 
 ## 期末作品：浪浪回家 Stray Home
 
-網站：[浪浪回家 Stray Home](https://strayanimalsreport.pages.dev/)
+網站：[浪浪回家 Stray Home](https://strayanimalsreport.pages.dev/index.html)
 
 台灣流浪動物資訊平台  
 民眾可以通報路上發現的流浪狗貓、刊登走失寵物、查詢政府待認養動物、尋找附近的公立收容所  
