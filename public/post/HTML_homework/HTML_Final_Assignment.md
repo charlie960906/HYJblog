@@ -555,3 +555,100 @@ AI 回覆是 Gemini 產生的內容，被字典換掉部分中文會變得前後
 
 我先請ai根據需求書完成一個基本網站
 ![Aistudio對話1](/images/HTML_report/aistudio1.webp)
+先讓 AI 建立頁面架構、共用導覽列與 `config.js`、`data.js`  
+確認每一頁都能開啟、導覽列切換正常，再逐項加入功能
+
+
+### 第三階段：逐步加入功能與問題處理
+
+**新聞 API 修正**  
+AI Studio 第一版的新聞頁用的是 NewsData.io，需要申請 `NEWSDATA_API_KEY`，而且要另外架一支後端程式代理請求  
+金鑰寫在前端會被看到，後端程式又不能在純 CDN、Go Live 的環境執行  
+所以我要求 AI 改成在前端直接呼叫**新文易數 API**，不需要任何金鑰，並移除後端新聞程式  
+![要求新聞改用新文易數 API](/images/HTML_report/aistudio2.webp)
+
+**改成 CDN 版本**  
+AI Studio 第一版用了 Vite 和 npm 套件，但作業規定不能用 Node.js  
+所以要求 AI 改成**純 CDN 版本**：Tailwind、DaisyUI、Chart.js 等全部改用 `<script>` 從 CDN 載入，用 Live Server（Go Live）就能直接執行  
+![要求改成純 CDN 版本](/images/HTML_report/aistudio3.webp)
+
+**使用 Chart.js**  
+統計圖一開始是 AI 自己用 SVG 畫的，後來要求**統一改用 Chart.js**，才有 tooltip、動畫，也比較好調整  
+![要求統計圖改用 Chart.js](/images/HTML_report/aistudio4.webp)
+
+**整理資料夾與網站功能更新**  
+一開始所有 JS 都放在根目錄，檔案太多，請 AI 全部移到 `js/` 資料夾並更新每一頁的引用路徑  
+首頁《十二夜》影片改成可以切換「完整版」與「預告」（分成兩個嵌入的 YouTube 影片）  
+通報的聯絡方式改成公開顯示在詳細頁，Email 做成 `mailto:`、電話做成 `tel:` 連結，表單上提醒「聯絡方式會公開顯示」  
+漢堡選單不要把內容往下推，改成浮在內容上方，點選單外面就收起  
+然後導覽列補上「首頁」連結  
+![整理資料夾與網站功能更新](/images/HTML_report/aistudio5.webp)
+
+**增加加值功能**  
+請 AI 加入加值功能：
+- 中英文切換：導覽列加上「EN／中文」按鈕，選擇存在 `localStorage`，換頁後也會記住
+- 我的收藏：卡片上的愛心可以收藏，導覽列的愛心顯示收藏數量徽章
+- 協尋海報：走失寵物可以產生含照片、特徵與 QR Code 的 A4 海報
+- 收容所路線規劃：把多間收容所加入參訪路線，一鍵開啟 Google Maps 多點路線
+- 天氣資訊：收容所詳細頁用 Open-Meteo 顯示當地天氣與未來預報
+- 走失黃金 72 小時：走失協尋加上倒數提醒
+![增加加值功能](/images/HTML_report/aistudio6.webp)
+
+**轉盤文字模糊問題修正**  
+首頁的「緣分推薦轉盤」，文字和圖案看起來很模糊
+![轉盤文字模糊](/images/HTML_report/turntable.webp)
+所以我請ChatGPT給我Prompt讓我可以叫AI Studio修改
+![轉盤文字模糊問題修正問ChatGPT](/images/HTML_report/chatgpt4.webp)
+
+AI的修正方式是依 `devicePixelRatio` 放大畫布的實際像素，再用 `setTransform()` 縮放座標，原本的繪圖程式都不用改：
+
+```JavaScript
+const size = canvas.clientWidth || 320;                 // CSS 顯示尺寸
+const scale = Math.max(window.devicePixelRatio || 1, 2); // 至少 2 倍，旋轉時也清楚
+canvas.width = Math.round(size * scale);                 // 實際像素放大
+canvas.height = Math.round(size * scale);
+const ctx = canvas.getContext('2d');
+ctx.setTransform(scale, 0, 0, scale, 0, 0);              // 之後仍用 CSS 尺寸的座標畫圖
+```
+
+這樣當視窗大小改變時重新計算尺寸並重畫轉盤，手機轉橫向或縮放視窗也會保持清楚
+![轉盤文字模糊問題修正](/images/HTML_report/aistudio7.webp)  
+
+
+**首頁通報卡片太多、太長**  
+首頁會把所有「發現通報」和「走失協尋」的卡片全部顯示出來  
+通報越來越多之後，首頁變得非常長，要捲很久才看得到下面的緣分轉盤、新聞和《十二夜》影片  
+篩選條件、列表／地圖切換也都擠在首頁，首頁變得太多東西
+
+所以我請 AI 把首頁和完整列表分開：
+- **首頁**：只顯示最新 6 筆通報，旁邊放「查看全部通報與協尋」按鈕
+- **新增 `reports.html`**：顯示全部通報，原本的類型、動物種類、縣市、關鍵字篩選，以及列表／地圖切換都移到這一頁
+- **導覽列**：加上「通報與協尋」連結，直接進入 `reports.html`
+
+首頁顯示的筆數用常數寫在程式最上方，之後想改成 3 筆或 9 筆，只要改一個數字：
+
+```JavaScript
+const HOME_REPORT_LIMIT = 6;
+
+container.innerHTML = state.reports
+  .slice(0, HOME_REPORT_LIMIT)   // 只取最新 6 筆
+  .map(renderReportCard)
+  .join('');
+```
+
+```html
+<a href="reports.html" class="btn btn-sm btn-outline">查看全部通報與協尋</a>
+```
+
+![首頁通報卡片太多、太長問題修正](/images/HTML_report/aistudio8.webp)  
+
+
+**加入 AI 問答功能**
+因為 ChatGPT 的免費額度用完了，這個功能改用 Claude 協助開發  
+![請 Claude 加入 AI 問答功能](/images/HTML_report/claude1.webp)
+
+
+## 部署：從 Netlify 改成 Cloudflare
+網站部署在 Netlify 的話，頁面右下角會出現一個「Powered by Netlify」的浮動標籤  
+這個標籤會擋到網站的內容，在手機上影響也會更多    
+所以我把網站改部署到 **Cloudflare**，頁面上不會多出任何標籤
