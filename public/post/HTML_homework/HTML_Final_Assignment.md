@@ -613,7 +613,7 @@ ctx.setTransform(scale, 0, 0, scale, 0, 0);              // 之後仍用 CSS 尺
 
 這樣當視窗大小改變時重新計算尺寸並重畫轉盤，手機轉橫向或縮放視窗也會保持清楚
 ![轉盤文字模糊問題修正](/images/HTML_report/aistudio7.webp)  
-
+![轉盤文字模糊](/images/HTML_report/turntableclear.webp)
 
 **首頁通報卡片太多、太長**  
 首頁會把所有「發現通報」和「走失協尋」的卡片全部顯示出來  
